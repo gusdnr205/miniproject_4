@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import ImgGeneratorKeywords from './ImgGeneratorKeywords'
 import ImgGenerator from './ImgGenerator';
+import ImageWithDownload from './ImgGeneratorDownload'
 
 function ImgGeneratorTab({ book, label, onApply }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -121,17 +122,17 @@ function ImgGeneratorTab({ book, label, onApply }) {
               <div className='img-gen-compareImg'>
                 <div className='img-gen-showImg'>
                   <h3>현재 표지</h3>
-                  <img
-                    className='img-gen-cover'
-                    src={book.COVER_IMAGE_URL || undefined}
+                  <ImageWithDownload
+                    imageUrl={book.COVER_IMAGE_URL}
+                    fileName='current-cover.png'
                   />
                 </div>
 
                 <div className='img-gen-showImg'>
                   <h3>생성된 표지</h3>
-                  <img
-                    className='img-gen-cover'
-                    src={generatedCoverImage || undefined}
+                  <ImageWithDownload
+                    imageUrl={generatedCoverImage}
+                    fileName='generated-cover.png'
                   />
                 </div>
               </div>
