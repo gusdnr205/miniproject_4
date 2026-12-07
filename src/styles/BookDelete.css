@@ -26,16 +26,38 @@
   height: 30px;
   display: grid;
   place-items: center;
-  border: 1px solid #dfe3e0;
-  border-radius: 6px;
-  background: #fff;
   cursor: pointer;
 }
 
-.list-selection input,
-.list-card-select input {
+.list-selection input[type='checkbox'],
+.list-card-select input[type='checkbox'] {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
   margin: 0;
-  accent-color: #1f6b52;
+  border: 1px solid #60766c;
+  border-radius: 4px;
+  background: transparent;
+  color: #1f6b52;
+  cursor: inherit;
+}
+
+.list-selection input[type='checkbox']:checked::before,
+.list-card-select input[type='checkbox']:checked::before {
+  content: '';
+  width: 5px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.list-selection input[type='checkbox']:focus-visible,
+.list-card-select input[type='checkbox']:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .list-btn.list-btn-danger,
