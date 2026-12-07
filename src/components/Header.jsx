@@ -27,10 +27,13 @@ export default function Header() {
     navigate('/login', { replace: true }); // 로그인 화면으로 이동 (뒤로가기로 못 돌아오게 교체)
   };
 
+  // 도서 목록으로 이동 + 검색 필터 리셋 신호 (같은 /books에 있어도 BookListPage가 알아챔)
+  const goBookList = () => navigate('/books', { state: { resetFilter: Date.now() } });
+
   return (
     <header className="header">
       <div className="header-inner">
-        <button type="button" className="header-logo" onClick={() => navigate('/books')}>
+        <button type="button" className="header-logo" onClick={goBookList}>
           <span className="header-logo-icon">📖</span>
           북커버 AI
         </button>
@@ -39,7 +42,7 @@ export default function Header() {
           <button
             type="button"
             className={pathname === '/books' ? 'header-link active' : 'header-link'}
-            onClick={() => navigate('/books')}
+            onClick={goBookList}
           >
             도서 목록
           </button>
