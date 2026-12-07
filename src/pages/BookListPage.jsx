@@ -5,7 +5,7 @@
 // - 관리자는 전체 도서, 일반 사용자는 로그인 ID로 "내 책"을 불러옴
 // - 카드 클릭 → /books/{책ID} (상세),  [새 도서 등록] → /books/new
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useFetch } from '../api/useFetch';
 import DeleteBookDialog from '../components/DeleteBookDialog';
 import { canDeleteBook, getLoginUserId, isAdmin } from '../utils/bookPermissions';
@@ -56,6 +56,8 @@ function buildBooksUrl(authorId, keyword, genre, days) {
 
 export default function BookListPage() {
   const navigate = useNavigate();
+  // Header의 로고·'도서 목록' 버튼이 보낸 리셋 신호 (누를 때마다 값이 바뀜, 주소로 직접 들어오면 undefined)
+  const resetToken = useLocation().state?.resetFilter;
   const { request } = useFetch(); // 팀 공용 요청 도구
   const authorId = getLoginUserId();
   const openDetail = (id) => navigate(`/books/${id}`);
@@ -130,6 +132,11 @@ export default function BookListPage() {
     setDeleteError('');
     setFilter({ keyword: '', genre: '', days: '' });
   };
+
+  // 리셋 신호가 오면 검색 조건을 지우고 전체 목록으로 (신호가 바뀔 때만 실행)
+  useEffect(() => {
+    if (resetToken) resetSearch();
+  }, [resetToken]);
 
   const genreNameOf = (code) => genres.find((g) => g.ID === Number(code))?.GENRE_NM ?? '';
   const isFiltering = Boolean(filter.keyword || filter.genre || filter.days);
