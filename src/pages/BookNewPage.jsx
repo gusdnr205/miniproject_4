@@ -108,7 +108,7 @@ export default function BookNewPage() {
     <main className="book-form-page">
       <h1 className="book-form-title">도서 등록</h1>
       {genreError && <p className="book-form-error" role="alert">장르 목록을 불러오지 못했어요.</p>}
-      {saveError && <p className="book-form-error" role="alert">도서를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
+      {saveError && saveError.code !== 'VALIDATION_ERROR' && <p className="book-form-error" role="alert">도서를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
       <BookForm
         defaultValues={draft?.book}
         genres={genres}
@@ -119,6 +119,7 @@ export default function BookNewPage() {
         onDraft={(values) => saveNewBook(values, BOOK_STATUS.DRAFT)}
         onCancel={() => navigate('/books')}
         submitting={saving}
+        serverErrors={saveError?.code === 'VALIDATION_ERROR' ? saveError.details : null}
       />
       {dialog}
     </main>

@@ -48,8 +48,12 @@ export default function LoginPage({ onLogin }) {
         body: JSON.stringify({ ID: userId.trim(), PASSWORD: password }),
       });
 
+      const errorData = !res.ok
+        ? await res.json().catch(() => null)
+        : null;
+
       // 401 = 아이디 또는 비밀번호가 틀림 (서버가 MEMBER_NOT_FOUND로 응답)
-      if (res.status === 401) {
+      if (res.status === 401 && errorData?.code === 'MEMBER_NOT_FOUND') {
         // ★ 실패 횟수 올리고, 5번째면 30초 잠금
         const fail = lock.fail + 1;
         const locked = fail >= MAX_FAIL;
@@ -64,7 +68,7 @@ export default function LoginPage({ onLogin }) {
         );
         return;
       }
-      if (!res.ok) throw new Error("서버 오류");
+      if (!res.ok) throw new Error("로그인 요청을 처리하지 못했습니다.");
       const data = await res.json(); // { token, ID, USER_NM, role }
       if (!data.token) throw new Error('토큰이 없는 로그인 응답');
 

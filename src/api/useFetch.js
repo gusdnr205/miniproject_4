@@ -59,7 +59,17 @@ export function useFetch() {
             }
 
             if (!res.ok) {
-                throw new Error(`요청 실패 (${res.status})`);
+                const payload = await res.json().catch(() => null);
+
+                const error = new Error(
+                    payload?.message || `요청 실패 (${res.status})`
+                );
+
+                error.status = payload?.status ?? res.status;
+                error.code = payload?.code;
+                error.details = payload?.details ?? {};
+
+                throw error;
             }
 
             notify('api-online');

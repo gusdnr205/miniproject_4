@@ -61,7 +61,8 @@ export default function BookDetailPage() {
         if (ignore) return;
         console.error(err);
         // useFetch는 실패하면 "요청 실패 (404)"처럼 상태 번호를 담아 알려줌 → 404면 없는 책
-        setStatus(err.message.includes('404') ? 'notFound' : 'error');
+        // (수정) 이제 useFetch가 반환하는 에러 코드를 기반으로 판단함.
+        setStatus(err.code === "BOOK_NOT_FOUND" ? 'notFound' : 'error');
       }
     }
     load();
@@ -78,8 +79,12 @@ export default function BookDetailPage() {
       await deleteBook(`/books/${encodeURIComponent(bookId)}`, { method: 'DELETE' });
       // 삭제 완료 알림 → [확인] 누르면 목록으로 (수정 화면의 삭제와 같은 방식)
       setNotice({ message: '도서를 삭제했어요.', after: () => navigate('/books', { replace: true }) });
-    } catch {
-      setDeleteError('도서를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    } catch (err) {
+      setDeleteError(
+        err.code === 'ACCESS_DENIED'
+          ? '이 도서를 삭제할 권한이 없습니다.'
+          : '도서를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'
+      );
     }
   }
 
