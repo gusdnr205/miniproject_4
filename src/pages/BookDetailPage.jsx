@@ -6,11 +6,12 @@
 // - 주소의 :id 부분(예: /books/1 → 1)을 useParams()로 읽어서 그 책을 불러옴
 // - ‹ 도서 목록 → /books,  [수정] → /books/{id}/edit
 // - [삭제]는 관리자와 도서 작성자에게만 표시
+// - [수정]은 도서 작성자에게만 표시
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useFetch } from '../api/useFetch';
 import DeleteBookDialog from '../components/DeleteBookDialog';
-import { canDeleteBook, getLoginUserId } from '../utils/bookPermissions';
+import { canEditBook, canDeleteBook, getLoginUserId } from '../utils/bookPermissions';
 import './BookDetailPage.css';
 
 // 서버 주소는 각 파일에 적지 않고 .env의 VITE_API_URL 한 곳에서 관리 (useFetch가 붙여줌)
@@ -108,7 +109,9 @@ export default function BookDetailPage() {
       <div className="detail-topbar">
         <button type="button" className="detail-back" onClick={onBack}>‹ 도서 목록</button>
         <div className="detail-actions">
+          {canEditBook(getLoginUserId(), book) && (
           <button type="button" className="detail-btn" onClick={onEdit}>수정</button>
+          )}
           {canDeleteBook(getLoginUserId(), book) && (
             <button type="button" className="detail-btn detail-btn-danger" onClick={() => setConfirmingDelete(true)} disabled={deleting}>
               {deleting ? '삭제 중…' : '삭제'}
