@@ -10,6 +10,7 @@ import { useFetch } from '../api/useFetch';
 import DeleteBookDialog from '../components/DeleteBookDialog';
 import MessageDialog from '../components/MessageDialog';
 import { canDeleteBook, getLoginUserId, isAdmin } from '../utils/bookPermissions';
+import { BOOK_STATUS, BOOK_STATUS_LABEL, STATUS_OPTIONS } from '../constants/bookStatus';
 import './BookListPage.css';
 
 // 서버 주소는 각 파일에 적지 않고 .env의 VITE_API_URL 한 곳에서 관리 (useFetch가 붙여줌)
@@ -45,13 +46,15 @@ function getStartDate(days) {
 //   검색        : 받아온 뒤 화면에서 제목·저자로 거름 (q는 표지 base64까지 검색해서 사용 안 함)
 //   장르 필터    : ...&GENRE={장르ID}  ("장르 전체"면 생략)
 //   등록일  : ...&CREATED_AT_gte={시작 날짜}  (그 날짜 이후에 만든 책만, "전체"면 생략)
-function buildBooksUrl(authorId, keyword, genre, days) {
+//   상태    : ...&STATUS=DRAFT 또는 PUBLISHED  ("상태: 전체"면 생략) [임시저장]
+function buildBooksUrl(authorId, keyword, genre, days, status) {
   const params = new URLSearchParams({ _sort: 'CREATED_AT', _order: 'desc' });
   // 관리자만 작성자 필터를 생략해 다른 사용자의 도서도 관리할 수 있다.
   if (!isAdmin(authorId)) params.append('AUTHOR_ID', authorId);
   // if (keyword) params.append('q', keyword);  // q(전체 필드 검색)는 표지 base64까지 검색돼서 사용 안 함 → 아래 load()에서 제목·저자로 거름
   if (genre) params.append('GENRE', genre);
   if (days !== '') params.append('CREATED_AT_gte', getStartDate(days));
+  if (status) params.append('STATUS', status);
   return `/books?${params.toString()}`;
 }
 
@@ -76,8 +79,9 @@ export default function BookListPage() {
   const [keywordInput, setKeywordInput] = useState('');
   const [genreInput, setGenreInput] = useState('');
   const [dateInput, setDateInput] = useState('');
+  const [statusInput, setStatusInput] = useState(''); // [임시저장] 상태 선택칸
   // 실제로 검색에 쓰는 값 (검색 버튼을 누르면 바뀜)
-  const [filter, setFilter] = useState({ keyword: '', genre: '', days: '' });
+  const [filter, setFilter] = useState({ keyword: '', genre: '', days: '', status: '' });
 
   // status: 'loading' | 'done' | 'error'
   const [status, setStatus] = useState('loading');
@@ -97,14 +101,18 @@ export default function BookListPage() {
     async function load() {
       setStatus('loading');
       try {
-        const data = await request(buildBooksUrl(authorId, filter.keyword, filter.genre, filter.days));
+        const data = await request(buildBooksUrl(authorId, filter.keyword, filter.genre, filter.days, filter.status));
         if (ignore) return;
         // 제목 또는 저자에 검색어가 들어간 책만 (대소문자 무시)
         const kw = filter.keyword.toLowerCase();
         const list = kw
           ? data.filter((b) => `${b.TITLE} ${b.AUTHOR_NM}`.toLowerCase().includes(kw))
           : data;
-        setBooks(list);
+        // [임시저장] 작성중인 책을 맨 앞으로 (같은 상태끼리는 서버가 준 최신 등록순 그대로)
+        const sorted = [...list].sort(
+          (a, b) => Number(b.STATUS === BOOK_STATUS.DRAFT) - Number(a.STATUS === BOOK_STATUS.DRAFT)
+        );
+        setBooks(sorted);
         setStatus('done');
       } catch (err) {
         if (ignore) return;
@@ -122,7 +130,7 @@ export default function BookListPage() {
     // 화면에 보이지 않는 도서가 선택 삭제에 남지 않도록 검색할 때 선택을 초기화한다.
     setSelectedIds(new Set());
     setDeleteError('');
-    setFilter({ keyword: keywordInput.trim(), genre: genreInput, days: dateInput });
+    setFilter({ keyword: keywordInput.trim(), genre: genreInput, days: dateInput, status: statusInput });
   };
 
   // 검색 조건 지우고 전체 목록으로
@@ -130,9 +138,10 @@ export default function BookListPage() {
     setKeywordInput('');
     setGenreInput('');
     setDateInput('');
+    setStatusInput('');
     setSelectedIds(new Set());
     setDeleteError('');
-    setFilter({ keyword: '', genre: '', days: '' });
+    setFilter({ keyword: '', genre: '', days: '', status: '' });
   };
 
   // 리셋 신호가 오면 검색 조건을 지우고 전체 목록으로 (신호가 바뀔 때만 실행)
@@ -141,7 +150,7 @@ export default function BookListPage() {
   }, [resetToken]);
 
   const genreNameOf = (code) => genres.find((g) => g.ID === Number(code))?.GENRE_NM ?? '';
-  const isFiltering = Boolean(filter.keyword || filter.genre || filter.days);
+  const isFiltering = Boolean(filter.keyword || filter.genre || filter.days || filter.status);
   const deletableBooks = books.filter((book) => canDeleteBook(authorId, book));
   const selectedBooks = deletableBooks.filter((book) => selectedIds.has(book.ID));
   const allSelected = deletableBooks.length > 0 && selectedBooks.length === deletableBooks.length;
@@ -218,7 +227,7 @@ export default function BookListPage() {
   } else {
     content = (
       <>
-        <p className="list-count">{isFiltering ? '검색 결과' : '전체'} {books.length}권 · 최신 등록순</p>
+        <p className="list-count">{isFiltering ? '검색 결과' : '전체'} {books.length}권 · 작성중 먼저, 최신 등록순</p>
         {deletableBooks.length > 0 && (
           <div className="list-selection">
             <label>
@@ -259,6 +268,10 @@ export default function BookListPage() {
                   <img className="list-card-cover" src={book.COVER_IMAGE_URL} alt={`${book.TITLE} 표지`} />
                 ) : (
                   <div className="list-card-cover list-card-cover-empty">표지 없음</div>
+                )}
+                {/* [임시저장] 작성중인 책은 표지 오른쪽 위에 뱃지 */}
+                {book.STATUS === BOOK_STATUS.DRAFT && (
+                  <span className="list-card-badge">{BOOK_STATUS_LABEL.DRAFT}</span>
                 )}
               </div>
               <div className="list-card-body">
@@ -306,6 +319,11 @@ export default function BookListPage() {
         </select>
         <select className="list-input list-search-date" value={dateInput} disabled={deleting} onChange={(e) => setDateInput(e.target.value)}>
           {DATE_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+        <select className="list-input list-search-status" value={statusInput} disabled={deleting} onChange={(e) => setStatusInput(e.target.value)}>
+          {STATUS_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>

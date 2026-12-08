@@ -7,6 +7,7 @@ import DeleteBookDialog from '../components/DeleteBookDialog';
 import { getLoginUserId } from '../utils/bookPermissions';
 import { useFetch } from '../api/useFetch';
 import MessageDialog from '../components/MessageDialog';
+import { BOOK_STATUS } from '../constants/bookStatus';
 
 // 도서 수정 페이지 (/books/:id/edit)
 export default function BookEditPage() {
@@ -60,10 +61,34 @@ export default function BookEditPage() {
           ...values,
           COVER_IMAGE_URL: coverUrl,
           UPDATED_AT: new Date().toISOString(),
+          STATUS: BOOK_STATUS.PUBLISHED, // [임시저장] 저장 버튼은 항상 '완료' (작성중인 책이면 이때 완료로 바뀜)
         },
       });
-      // 저장 완료 알림 → [확인] 누르면 상세 화면으로
-      setNotice({ message: '수정 내용을 저장했어요.', after: () => navigate(`/books/${id}`) });
+      // 저장 완료 알림 → [확인] 누르면 상세 화면으로 ([임시저장] 작성중이던 책이면 '완료' 문구)
+      setNotice({
+        message: book?.STATUS === BOOK_STATUS.DRAFT ? '작성을 완료했어요.' : '수정 내용을 저장했어요.',
+        after: () => navigate(`/books/${id}`),
+      });
+    } catch {
+      // 오류 문구는 saveError로 아래에 표시됨
+    }
+  };
+
+  // [임시저장] 작성중인 책만: 작성중 상태 그대로 저장하고 수정 화면에 머무름
+  const handleDraft = async (values) => {
+    try {
+      const saved = await saveBook(`/books/${id}`, {
+        method: 'PATCH',
+        body: {
+          ...values,
+          COVER_IMAGE_URL: coverUrl,
+          UPDATED_AT: new Date().toISOString(),
+          STATUS: BOOK_STATUS.DRAFT,
+        },
+      });
+      setBook(saved);                              // 저장된 내용을 "처음 값"으로 (바뀐 게 없음 상태)
+      setCoverUrl(saved.COVER_IMAGE_URL ?? '');
+      setNotice({ message: '임시저장했어요.' });
     } catch {
       // 오류 문구는 saveError로 아래에 표시됨
     }
@@ -107,6 +132,7 @@ export default function BookEditPage() {
   }
 
   const coverChanged = coverUrl !== (book.COVER_IMAGE_URL ?? '');
+  const isDraft = book.STATUS === BOOK_STATUS.DRAFT; // [임시저장] 작성중인 책인지
 
   // 표지 칸: 현재 표지(없으면 안내) + AI 표지 생성/수정 버튼
   const cover = (
@@ -131,7 +157,7 @@ export default function BookEditPage() {
 
   return (
     <main className="book-form-page">
-      <h1 className="book-form-title">도서 수정</h1>
+      <h1 className="book-form-title">{isDraft ? '도서 이어서 작성' : '도서 수정'}</h1>
       {saveError && <p className="book-form-error" role="alert">처리하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
       {confirmingDelete && (
         <DeleteBookDialog
@@ -148,6 +174,8 @@ export default function BookEditPage() {
         onSubmit={handleSubmit}
         onCancel={() => navigate(`/books/${id}`)}
         onDelete={() => setConfirmingDelete(true)}
+        onDraft={isDraft ? handleDraft : null}
+        allowCleanSubmit={isDraft}
         submitting={saving}
       />
       {dialog}
