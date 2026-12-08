@@ -12,6 +12,7 @@ import { useNavigate, useParams } from 'react-router';
 import { useFetch } from '../api/useFetch';
 import DeleteBookDialog from '../components/DeleteBookDialog';
 import MessageDialog from '../components/MessageDialog';
+import ImageWithDownload from '../components/ImgGeneratorDownload';
 import { canEditBook, canDeleteBook, getLoginUserId } from '../utils/bookPermissions';
 import './BookDetailPage.css';
 
@@ -142,7 +143,12 @@ export default function BookDetailPage() {
       <section className="detail-card">
         <div className="detail-cover-area">
           {book.COVER_IMAGE_URL ? (
-            <img className="detail-cover" src={book.COVER_IMAGE_URL} alt={`${book.TITLE} 표지`} />
+            <ImageWithDownload
+              imageUrl={book.COVER_IMAGE_URL}
+              fileName={`${book.TITLE || 'book'}-cover.png`}
+              imageClassName="detail-cover"
+              alt={`${book.TITLE} 표지`}
+            />
           ) : (
             <div className="detail-cover detail-cover-empty">표지 없음</div>
           )}
