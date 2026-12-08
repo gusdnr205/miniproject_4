@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-function ImgGenerator({ title, author, content, cover_image_url, keywords, user_request, button_text, api_key, quality, onGenerated }) {
+function ImgGenerator({ title, author, content, cover_image_url, keywords, user_request, button_text, api_key, quality, onGenerated, onError }) {
   let OPENAI_IMAGE_API_URL = 'https://api.openai.com/v1/images';
   if (cover_image_url) {
     OPENAI_IMAGE_API_URL += '/edits';
@@ -8,7 +8,6 @@ function ImgGenerator({ title, author, content, cover_image_url, keywords, user_
     OPENAI_IMAGE_API_URL += '/generations';
   }
   const [isGenerating, setIsGenerating] = useState(false)
-  const [error, setError] = useState('')
 
   const prompt = `
 # 역할
@@ -36,12 +35,12 @@ function ImgGenerator({ title, author, content, cover_image_url, keywords, user_
 
   const generateImage = async () => {
     if (!api_key) {
-      setError('OpenAI API Key를 입력해 주세요.')
+      onError?.('OpenAI API Key를 입력해 주세요.')
       return
     }
 
     setIsGenerating(true)
-    setError('')
+    onError?.('')
 
     try {
       const requestBody = {
@@ -66,10 +65,73 @@ function ImgGenerator({ title, author, content, cover_image_url, keywords, user_
         body: JSON.stringify(requestBody),
       })
 
-      if (!res.ok) throw new Error('OpenAI 이미지 생성 요청에 실패했습니다.')
+      const data = await res.json().catch(() => null)
 
-      const data = await res.json()
-      const imageData = data.data?.[0]
+      if (!res.ok) {
+        const code = data?.error?.code
+        const errorType = data?.error?.type
+
+        if (res.status === 401) {
+          throw new Error(
+            'OpenAI API 키 인증에 실패했습니다. 키와 계정 설정을 확인해 주세요.',
+          )
+        }
+
+        if (res.status === 403) {
+          throw new Error(
+            '이 API 키에는 이미지 생성 권한이 없습니다. 프로젝트와 모델 권한을 확인해 주세요.',
+          )
+        }
+
+        if (res.status === 429) {
+          const quotaCodes = new Set([
+            'insufficient_quota',
+            'credit_balance_exhausted',
+            'organization_spend_limit_exceeded',
+            'project_spend_limit_exceeded',
+            'api_key_spend_limit_exceeded',
+            'organization_usage_limit_exceeded',
+          ])
+
+          if (quotaCodes.has(code)) {
+            throw new Error(
+              'API 사용 한도 또는 크레딧이 부족합니다. OpenAI 사용량과 결제 설정을 확인해 주세요.',
+            )
+          }
+
+          const retryAfter = res.headers.get('Retry-After');
+          throw new Error(
+            retryAfter
+              ? `요청이 많습니다. ${retryAfter}초 후 다시 시도해 주세요.`
+              : '요청이 많습니다. 잠시 기다린 뒤 다시 시도해 주세요.',
+          )
+        }
+
+        if (code === 'moderation_blocked') {
+          throw new Error(
+            '요청한 내용이 이미지 생성 정책에 걸렸습니다. 프롬프트를 바꿔 다시 시도해 주세요.',
+          )
+        }
+
+        if (errorType === 'image_generation_user_error') {
+          throw new Error(
+            '이미지 요청을 처리하지 못했습니다. 프롬프트나 입력 이미지를 바꿔 다시 시도해 주세요.',
+          )
+        }
+
+        if (res.status >= 500) {
+          throw new Error(
+            '이미지 생성 서비스에 일시적인 문제가 있습니다. 잠시 후 다시 시도해 주세요.',
+          )
+        }
+
+        throw new Error(
+          '이미지 생성 요청을 처리하지 못했습니다. 입력 내용을 확인해 주세요.',
+        )
+      }
+
+      // 성공 응답 JSON을 위에서 이미 읽었으므로 여기서는 다시 res.json()을 호출하지 않음
+      const imageData = data?.data?.[0]
       const imageSrc = imageData?.b64_json
         ? `data:image/png;base64,${imageData.b64_json}`
         : imageData?.url
@@ -78,7 +140,7 @@ function ImgGenerator({ title, author, content, cover_image_url, keywords, user_
 
       onGenerated?.(imageSrc)
     } catch (requestError) {
-      setError(requestError.message)
+      onError?.(requestError.message)
     } finally {
       setIsGenerating(false)
     }
@@ -89,7 +151,6 @@ function ImgGenerator({ title, author, content, cover_image_url, keywords, user_
       <button type='button' onClick={generateImage} disabled={isGenerating}>
         {isGenerating ? '생성 중...' : button_text}
       </button>
-      {error && <p role='alert'>{error}</p>}
     </div>
   )
 }

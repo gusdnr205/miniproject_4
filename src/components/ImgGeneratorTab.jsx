@@ -10,6 +10,7 @@ function ImgGeneratorTab({ book, label, onApply, initialKeywords = [], initialRe
   const [userRequest, setUserRequest] = useState(initialRequest)
   const [quality, setQuality] = useState('medium')
   const [generatedCoverImage, setGeneratedCoverImage] = useState('')
+  const [generationError, setGenerationError] = useState('')
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -29,7 +30,12 @@ function ImgGeneratorTab({ book, label, onApply, initialKeywords = [], initialRe
       <button
         type='button'
         className='img-gen-trigger'
-        onClick={() => { setKeywords(initialKeywords); setUserRequest(initialRequest); setIsOpen(true) }}
+        onClick={() => {
+          setKeywords(initialKeywords)
+          setUserRequest(initialRequest)
+          setGenerationError('')
+          setIsOpen(true)
+        }}
       >
         {label}
       </button>
@@ -111,29 +117,36 @@ function ImgGeneratorTab({ book, label, onApply, initialKeywords = [], initialRe
                   <ImgGenerator
                   title={book.TITLE} author={book.AUTHOR_NM} content={book.CONTENT} cover_image_url=''
                   keywords={keywords} user_request={userRequest} button_text='신규 생성' api_key={apiKey} quality={quality}
-                  onGenerated={setGeneratedCoverImage} />
+                  onGenerated={(image) => { setGeneratedCoverImage(image); setGenerationError('') }}
+                  onError={setGenerationError} />
                   <ImgGenerator
                   title={book.TITLE} author={book.AUTHOR_NM} content={book.CONTENT} cover_image_url={book.COVER_IMAGE_URL}
                   keywords={keywords} user_request={userRequest} button_text='수정 요청' api_key={apiKey} quality={quality}
-                  onGenerated={setGeneratedCoverImage} />
+                  onGenerated={(image) => { setGeneratedCoverImage(image); setGenerationError('') }}
+                  onError={setGenerationError} />
                 </div>
               </div>
 
-              <div className='img-gen-compareImg'>
-                <div className='img-gen-showImg'>
-                  <h3>현재 표지</h3>
-                  <ImageWithDownload
-                    imageUrl={book.COVER_IMAGE_URL}
-                    fileName='current-cover.png'
-                  />
-                </div>
+              <div className='img-gen-preview-panel'>
+                <div className='img-gen-compareImg'>
+                  <div className='img-gen-showImg'>
+                    <h3>현재 표지</h3>
+                    <ImageWithDownload
+                      imageUrl={book.COVER_IMAGE_URL}
+                      fileName='current-cover.png'
+                    />
+                  </div>
 
-                <div className='img-gen-showImg'>
-                  <h3>생성된 표지</h3>
-                  <ImageWithDownload
-                    imageUrl={generatedCoverImage}
-                    fileName='generated-cover.png'
-                  />
+                  <div className='img-gen-showImg'>
+                    <h3>생성된 표지</h3>
+                    <ImageWithDownload
+                      imageUrl={generatedCoverImage}
+                      fileName='generated-cover.png'
+                    />
+                  </div>
+                </div>
+                <div className='img-gen-result-error' aria-live='polite'>
+                  {generationError && <p role='alert'>{generationError}</p>}
                 </div>
               </div>
             </div>
