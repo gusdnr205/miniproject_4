@@ -14,9 +14,10 @@ function formatDate(iso) {
 // book: db.json의 books 항목 1개
 // genreName: 장르 이름 (BookList가 계산해서 전달)
 // onClick: 카드 클릭 시 호출, 도서 ID를 넘겨줌
-function BookCard({ book, genreName = '', onClick = () => {} }) {
+function BookCard({ book, genreName = '', onClick = () => {}, href, metaText }) {
   return (
-    <li className="book-card" onClick={() => onClick(book.ID)}>
+    <li className="book-card" onClick={href ? undefined : () => onClick(book.ID)}>
+      {href && <a className="book-card-external-link" href={href} target="_blank" rel="noreferrer" aria-label={`${book.TITLE} 도서 상세 보기`} />}
       {book.COVER_IMAGE_URL ? (
         <img
           className="book-card-cover"
@@ -34,7 +35,7 @@ function BookCard({ book, genreName = '', onClick = () => {} }) {
         {book.AUTHOR_NM}
         {genreName && ` · ${genreName}`}
       </p>
-      <p className="book-card-date">등록일 {formatDate(book.CREATED_AT)}</p>
+      <p className="book-card-date">{metaText ?? `등록일 ${formatDate(book.CREATED_AT)}`}</p>
     </li>
   );
 }

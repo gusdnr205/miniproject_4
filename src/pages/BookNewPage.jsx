@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useLocation } from 'react-router';
 import BookForm from '../components/BookForm';
 import ImgGeneratorTab from '../components/ImgGeneratorTab';
 import "../styles/ImgGenerator.css";
@@ -19,11 +19,12 @@ function getLoginUser() {
 // 도서 등록 페이지 (/books/new)
 export default function BookNewPage() {
     const navigate = useNavigate();
+    const draft = useLocation().state?.coverDraft;
     const loginUser = getLoginUser();
     const [genres, setGenres] = useState([]);
     const { request: fetchGenres, error: genreError } = useFetch();
     const { request: saveBook, loading: saving, error: saveError } = useFetch();
-    const [coverUrl, setCoverUrl] = useState('');
+    const [coverUrl, setCoverUrl] = useState(draft?.image ?? '');
     const [notice, setNotice] = useState(null); // 알림창: { message, after(닫은 뒤 할 일) }
 
     // 장르 목록: GET /genre
@@ -42,7 +43,7 @@ export default function BookNewPage() {
         setNotice({ message: '로그인 후 도서를 등록할 수 있어요.', after: () => navigate('/login', { replace: true }) });
     }, [loginUser.id, navigate]);
 
-    // 도서 등록: POST /books
+    // 도서 등록: POST /books → 성공하면 새 도서 상세 화면으로 이동
     // [임시저장] status가 DRAFT면 작성중으로 저장 → 수정 화면으로 이동해 이어서 작성
     //           status가 PUBLISHED면 완료로 저장 → 상세 화면으로 이동 (기존과 같음)
     const saveNewBook = async (values, status) => {
@@ -96,6 +97,8 @@ export default function BookNewPage() {
             )}    <ImgGeneratorTab
             book={{ ...values, COVER_IMAGE_URL: coverUrl }}
             label={coverUrl ? 'AI 표지 수정' : 'AI 표지 생성'}
+            initialKeywords={draft?.keywords}
+            initialRequest={draft?.prompt}
             onApply={setCoverUrl}
         />
         </div>
@@ -107,6 +110,7 @@ export default function BookNewPage() {
             {genreError && <p className="book-form-error" role="alert">장르 목록을 불러오지 못했어요.</p>}
             {saveError && <p className="book-form-error" role="alert">도서를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
             <BookForm
+                defaultValues={draft?.book}
                 genres={genres}
                 defaultAuthor={loginUser.userNm ?? ''}
                 cover={renderCover}

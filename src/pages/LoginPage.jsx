@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "../styles/LoginPage.css";
 
-const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:3000";
+const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
 // ★ 로그인 잠금 설정: 5번 틀리면 30초 잠금
 const MAX_FAIL = 5;
@@ -40,7 +40,7 @@ export default function LoginPage({ onLogin }) {
     }
 
     setLoading(true);
-        try {
+    try {
       // JWT 로그인: POST /login 으로 아이디·비밀번호를 보내고, 성공하면 토큰을 받는다
       const res = await fetch(`${API_URL.replace(/\/+$/, "")}/login`, {
         method: "POST",
@@ -66,12 +66,13 @@ export default function LoginPage({ onLogin }) {
       }
       if (!res.ok) throw new Error("서버 오류");
       const data = await res.json(); // { token, ID, USER_NM, role }
+      if (!data.token) throw new Error('토큰이 없는 로그인 응답');
 
       // ★ 로그인 성공하면 실패 기록 초기화
       localStorage.removeItem("loginLock");
 
       // 비밀번호는 빼고 저장 + 이후 요청에 쓸 토큰도 저장
-      const loginUser = { id: data.ID, userNm: data.USER_NM };
+      const loginUser = { id: data.ID, userNm: data.USER_NM, role: data.role };
       localStorage.setItem("token", data.token);
       localStorage.setItem("loginUser", JSON.stringify(loginUser));
       onLogin(loginUser);

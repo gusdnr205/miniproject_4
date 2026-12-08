@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import db from '../../db.json'
 
-function ImgGeneratorKeywords({ title, content, genre_code, api_key, onKeywordsChange }) {
+function ImgGeneratorKeywords({ title, content, genre_code, api_key, onKeywordsChange, initialKeywords = [] }) {
   const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
   const [keyword, setKeyword] = useState('')
-  const [keywords, setKeywords] = useState([])
+  const [keywords, setKeywords] = useState(initialKeywords)
   const [isExtracting, setIsExtracting] = useState(false)
   const [extractError, setExtractError] = useState('')
-  const hasExtractedKeywords = useRef(false)
+  const hasExtractedKeywords = useRef(initialKeywords.length > 0)
+  const keywordsRef = useRef(initialKeywords)
 
   const genre = db.genre.find(
     (item) => String(item.ID) === String(genre_code),
@@ -58,8 +59,10 @@ function ImgGeneratorKeywords({ title, content, genre_code, api_key, onKeywordsC
           .map((item) => item.trim())
           .slice(0, 5)
 
-        setKeywords([...keywords, ...nextKeywords])
-        onKeywordsChange?.(nextKeywords)
+        const merged = [...new Set([...keywordsRef.current, ...nextKeywords])]
+        keywordsRef.current = merged
+        setKeywords(merged)
+        onKeywordsChange?.(merged)
       } catch (error) {
         setExtractError(error.message)
         hasExtractedKeywords.current = false
@@ -77,6 +80,7 @@ function ImgGeneratorKeywords({ title, content, genre_code, api_key, onKeywordsC
     if (!trimmedKeyword) return
 
     const nextKeywords = [...keywords, trimmedKeyword]
+    keywordsRef.current = nextKeywords
     setKeywords(nextKeywords)
     onKeywordsChange?.(nextKeywords)
     setKeyword('')
@@ -84,6 +88,7 @@ function ImgGeneratorKeywords({ title, content, genre_code, api_key, onKeywordsC
 
   const removeKeyword = (targetIndex) => {
     const nextKeywords = keywords.filter((_, index) => index !== targetIndex)
+    keywordsRef.current = nextKeywords
     setKeywords(nextKeywords)
     onKeywordsChange?.(nextKeywords)
   }

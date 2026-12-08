@@ -53,7 +53,6 @@ export default function BookEditPage() {
     }, [id, fetchBook, fetchGenres, navigate]);
 
     // 저장: PATCH /books/{ID} → 상세 화면으로 이동
-    // [임시저장] 저장 버튼은 항상 '완료'로 보냄 (작성중인 책이면 이때 완료로 바뀜)
     const handleSubmit = async (values) => {
         try {
             await saveBook(`/books/${id}`, {
@@ -62,7 +61,7 @@ export default function BookEditPage() {
                     ...values,
                     COVER_IMAGE_URL: coverUrl,
                     UPDATED_AT: new Date().toISOString(),
-                    STATUS: BOOK_STATUS.PUBLISHED,
+                    STATUS: BOOK_STATUS.PUBLISHED, // [임시저장] 저장 버튼은 항상 '완료' (작성중인 책이면 이때 완료로 바뀜)
                 },
             });
             // 저장 완료 알림 → [확인] 누르면 상세 화면으로 ([임시저장] 작성중이던 책이면 '완료' 문구)
