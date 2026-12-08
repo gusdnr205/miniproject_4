@@ -24,12 +24,13 @@ function BookForm({
   cover = null,
   onDelete = null,
   coverDirty = false,
+  defaultValues = {},
 }) {
   const isEdit = Boolean(initialBook);
-  const [title, setTitle] = useState(initialBook?.TITLE ?? '');
-  const [authorNm, setAuthorNm] = useState(initialBook?.AUTHOR_NM ?? defaultAuthor);
-  const [genre, setGenre] = useState(initialBook?.GENRE ?? '');
-  const [content, setContent] = useState(initialBook?.CONTENT ?? '');
+  const [title, setTitle] = useState(initialBook?.TITLE ?? defaultValues.TITLE ?? '');
+  const [authorNm, setAuthorNm] = useState(initialBook?.AUTHOR_NM ?? defaultValues.AUTHOR_NM ?? defaultAuthor);
+  const [genre, setGenre] = useState(initialBook?.GENRE ?? defaultValues.GENRE ?? '');
+  const [content, setContent] = useState(initialBook?.CONTENT ?? defaultValues.CONTENT ?? '');
   const [errors, setErrors] = useState({});
   const [confirmingLeave, setConfirmingLeave] = useState(false); // '나갈까요?' 확인창 열림 여부
 

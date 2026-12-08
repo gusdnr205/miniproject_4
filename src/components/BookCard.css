@@ -1,4 +1,5 @@
 .book-card {
+  position: relative;
   list-style: none;
   background: #fff;
   border: 1px solid #e3e8e5;
@@ -8,6 +9,7 @@
   text-align: left;
   transition: transform 0.15s, box-shadow 0.15s;
 }
+.book-card-external-link { position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
 .book-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);

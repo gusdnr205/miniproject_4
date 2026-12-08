@@ -3,11 +3,11 @@ import ImgGeneratorKeywords from './ImgGeneratorKeywords'
 import ImgGenerator from './ImgGenerator';
 import ImageWithDownload from './ImgGeneratorDownload'
 
-function ImgGeneratorTab({ book, label, onApply }) {
-  const [isOpen, setIsOpen] = useState(false)
+function ImgGeneratorTab({ book, label, onApply, initialKeywords = [], initialRequest = '', openSignal = 0 }) {
+  const [isOpen, setIsOpen] = useState(() => openSignal > 0)
   const [apiKey, setApiKey] = useState('')
-  const [keywords, setKeywords] = useState([])
-  const [userRequest, setUserRequest] = useState('')
+  const [keywords, setKeywords] = useState(initialKeywords)
+  const [userRequest, setUserRequest] = useState(initialRequest)
   const [quality, setQuality] = useState('medium')
   const [generatedCoverImage, setGeneratedCoverImage] = useState('')
 
@@ -29,7 +29,7 @@ function ImgGeneratorTab({ book, label, onApply }) {
       <button
         type='button'
         className='img-gen-trigger'
-        onClick={() => setIsOpen(true)}
+        onClick={() => { setKeywords(initialKeywords); setUserRequest(initialRequest); setIsOpen(true) }}
       >
         {label}
       </button>
@@ -41,7 +41,7 @@ function ImgGeneratorTab({ book, label, onApply }) {
             if (event.target === event.currentTarget) setIsOpen(false)
           }}
         >
-          <section className='img-gen-modal'>
+          <section className='img-gen-modal' role='dialog' aria-modal='true' aria-labelledby='img-gen-title'>
             <header className='img-gen-modal-header'>
               <div>
                 <h2 id='img-gen-title'>AI 이미지 생성</h2>
@@ -71,8 +71,8 @@ function ImgGeneratorTab({ book, label, onApply }) {
                 </div>
                 <div>
                   <h3>표지 생성 키워드</h3>
-                  <ImgGeneratorKeywords 
-                  title={book.TITLE} content={book.CONTENT} genre_code={book.GENRE} api_key={apiKey} onKeywordsChange={setKeywords} />
+                  <ImgGeneratorKeywords
+                  initialKeywords={initialKeywords} title={book.TITLE} content={book.CONTENT} genre_code={book.GENRE} api_key={apiKey} onKeywordsChange={setKeywords} />
                 </div>
                 <div>
                   <h3>(선택) 추가 요청사항</h3>
@@ -108,11 +108,11 @@ function ImgGeneratorTab({ book, label, onApply }) {
                       ))}
                     </div>
                   </div>
-                  <ImgGenerator 
+                  <ImgGenerator
                   title={book.TITLE} author={book.AUTHOR_NM} content={book.CONTENT} cover_image_url=''
                   keywords={keywords} user_request={userRequest} button_text='신규 생성' api_key={apiKey} quality={quality}
                   onGenerated={setGeneratedCoverImage} />
-                  <ImgGenerator 
+                  <ImgGenerator
                   title={book.TITLE} author={book.AUTHOR_NM} content={book.CONTENT} cover_image_url={book.COVER_IMAGE_URL}
                   keywords={keywords} user_request={userRequest} button_text='수정 요청' api_key={apiKey} quality={quality}
                   onGenerated={setGeneratedCoverImage} />
@@ -139,14 +139,14 @@ function ImgGeneratorTab({ book, label, onApply }) {
             </div>
 
             <footer className='img-gen-modal-footer'>
-              <button 
+              <button
                 type='button'
                 className='img-gen-cancel'
                 onClick={() => setIsOpen(false)}
               >
                 취소
               </button>
-              <button 
+              <button
                 type='button'
                 className='img-gen-apply'
                 onClick={() => {
