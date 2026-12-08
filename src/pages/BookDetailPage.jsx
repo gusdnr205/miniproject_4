@@ -61,6 +61,7 @@ export default function BookDetailPage() {
         if (ignore) return;
         console.error(err);
         // useFetch는 실패하면 "요청 실패 (404)"처럼 상태 번호를 담아 알려줌 → 404면 없는 책
+        // (수정) 이제 useFetch가 반환하는 에러 코드를 기반으로 판단함.
         setStatus(err.code === "BOOK_NOT_FOUND" ? 'notFound' : 'error');
       }
     }
