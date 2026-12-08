@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useFetch } from '../api/useFetch';
 import DeleteBookDialog from '../components/DeleteBookDialog';
+import MessageDialog from '../components/MessageDialog';
 import { canEditBook, canDeleteBook, getLoginUserId } from '../utils/bookPermissions';
 import './BookDetailPage.css';
 
@@ -40,6 +41,7 @@ export default function BookDetailPage() {
   const [retry, setRetry] = useState(0);
   const [deleteError, setDeleteError] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [notice, setNotice] = useState(null); // 알림창: { message, after(닫은 뒤 할 일) }
 
   useEffect(() => {
     let ignore = false;
@@ -74,7 +76,8 @@ export default function BookDetailPage() {
     setDeleteError('');
     try {
       await deleteBook(`/books/${encodeURIComponent(bookId)}`, { method: 'DELETE' });
-      navigate('/books', { replace: true });
+      // 삭제 완료 알림 → [확인] 누르면 목록으로 (수정 화면의 삭제와 같은 방식)
+      setNotice({ message: '도서를 삭제했어요.', after: () => navigate('/books', { replace: true }) });
     } catch {
       setDeleteError('도서를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
@@ -123,6 +126,12 @@ export default function BookDetailPage() {
       {deleteError && <p className="detail-delete-error" role="alert">{deleteError}</p>}
       {confirmingDelete && (
         <DeleteBookDialog title={book.TITLE} onCancel={() => setConfirmingDelete(false)} onConfirm={handleDelete} />
+      )}
+      {notice && (
+        <MessageDialog
+          message={notice.message}
+          onClose={() => { const after = notice.after; setNotice(null); after?.(); }}
+        />
       )}
 
       <section className="detail-card">
