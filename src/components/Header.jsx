@@ -57,9 +57,10 @@ export default function Header() {
             도서 등록
           </button>
 
-          <span className="header-divider" />
           <button type="button" className={pathname === '/books/keywords' ? 'header-link active' : 'header-link'}
             onClick={() => navigate('/books/keywords')}>키워드 탐색</button>
+
+          <span className="header-divider" />
 
           {loginUser ? (
             <div className="header-user">
