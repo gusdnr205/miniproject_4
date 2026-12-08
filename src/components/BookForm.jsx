@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import MessageDialog from './MessageDialog';
 import '../styles/BookForm.css';
 
 const TITLE_MAX = 100; // 제목 최대 글자 수 
@@ -30,6 +31,7 @@ function BookForm({
   const [genre, setGenre] = useState(initialBook?.GENRE ?? '');
   const [content, setContent] = useState(initialBook?.CONTENT ?? '');
   const [errors, setErrors] = useState({});
+  const [confirmingLeave, setConfirmingLeave] = useState(false); // '나갈까요?' 확인창 열림 여부
 
   // 입력하면 그 칸의 오류 문구만 바로 지움
   const clearError = (field) => {
@@ -59,9 +61,12 @@ function BookForm({
     String(genre) !== initial.genre ||
     content !== initial.content || coverDirty;
 
-  // 취소: 고친 게 있을 때만 한 번 물어봄
+  // 취소: 고친 게 있을 때만 확인창을 띄워 한 번 물어봄 (고친 게 없으면 바로 나감)
   const handleCancel = () => {
-    if (isDirty && !window.confirm('작성 중인 내용이 사라져요. 나갈까요?')) return;
+    if (isDirty) {
+      setConfirmingLeave(true);
+      return;
+    }
     onCancel();
   };
 
@@ -195,6 +200,16 @@ function BookForm({
           {submitting ? '저장 중…' : isEdit ? '저장' : '등록'}
         </button>
       </div>
+
+      {/* 나가기 확인창: [취소]는 계속 작성, [나가기]는 작성 내용 버리고 나감 */}
+      {confirmingLeave && (
+        <MessageDialog
+          message="작성 중인 내용이 사라져요. 나갈까요?"
+          confirmText="나가기"
+          onClose={() => setConfirmingLeave(false)}
+          onConfirm={() => { setConfirmingLeave(false); onCancel(); }}
+        />
+      )}
     </form>
   );
 }

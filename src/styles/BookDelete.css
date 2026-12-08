@@ -95,3 +95,8 @@
 .delete-book-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .delete-book-actions button { padding: 9px 14px; border: 1px solid #dfe3e0; border-radius: 8px; background: #fff; color: #1c2420; cursor: pointer; }
 .delete-book-actions .delete-book-confirm { border-color: #963829; background: #963829; color: #fff; }
+
+/* 확인 버튼 하나짜리 알림창(MessageDialog): 글자와 버튼 가운데 정렬 */
+.message-dialog-center { text-align: center; }
+.message-dialog-center .delete-book-actions { justify-content: center; }
+.message-dialog-center .delete-book-actions button { min-width: 120px; }

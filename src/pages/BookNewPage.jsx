@@ -4,6 +4,7 @@ import BookForm from '../components/BookForm';
 import ImgGeneratorTab from '../components/ImgGeneratorTab';
 import "../styles/ImgGenerator.css";
 import { useFetch } from '../api/useFetch';
+import MessageDialog from '../components/MessageDialog';
 
 // 로그인할 때 LoginPage가 저장한 사용자 정보 { id, userNm }
 function getLoginUser() {
@@ -21,7 +22,8 @@ export default function BookNewPage() {
   const [genres, setGenres] = useState([]);
   const { request: fetchGenres, error: genreError } = useFetch();
   const { request: saveBook, loading: saving, error: saveError } = useFetch();
-  const [coverUrl, setCoverUrl] = useState('');  
+  const [coverUrl, setCoverUrl] = useState('');
+  const [notice, setNotice] = useState(null); // 알림창: { message, after(닫은 뒤 할 일) }
 
   // 장르 목록: GET /genre
   useEffect(() => {
@@ -35,8 +37,8 @@ export default function BookNewPage() {
   useEffect(() => {
     if (loginUser.id || alerted.current) return;
     alerted.current = true;
-    window.alert('로그인 후 도서를 등록할 수 있어요.');
-    navigate('/login', { replace: true });
+    // 로그인 필요 알림 → [확인] 누르면 로그인 화면으로
+    setNotice({ message: '로그인 후 도서를 등록할 수 있어요.', after: () => navigate('/login', { replace: true }) });
   }, [loginUser.id, navigate]);
 
   // 도서 등록: POST /books → 성공하면 새 도서 상세 화면으로 이동
@@ -54,15 +56,24 @@ export default function BookNewPage() {
           UPDATED_AT: now,
         },
       });
-      window.alert('도서를 등록했어요.');
-      navigate(`/books/${saved.ID}`);
+      // 등록 완료 알림 → [확인] 누르면 새 도서 상세 화면으로
+      setNotice({ message: '도서를 등록했어요.', after: () => navigate(`/books/${saved.ID}`) });
     } catch {
       // 오류 문구는 saveError로 아래에 표시됨
     }
   };
 
-  // 로그인 화면으로 넘어가는 동안 폼을 그리지 않음
-  if (!loginUser.id) return null;
+  // 알림창: 일찍 return하는 화면에서도 보이도록 변수로 만들어 둠
+  const dialog = notice && (
+    <MessageDialog
+      message={notice.message}
+      description={notice.description}
+      onClose={() => { const after = notice.after; setNotice(null); after?.(); }}
+    />
+  );
+
+  // 로그인 화면으로 넘어가기 전, 알림창만 보여 줌
+  if (!loginUser.id) return dialog;
 
   const renderCover = (values) => (
   <div className="book-cover-panel">
@@ -95,6 +106,7 @@ export default function BookNewPage() {
         onCancel={() => navigate('/books')}
         submitting={saving}
       />
+      {dialog}
     </main>
   );
 }
