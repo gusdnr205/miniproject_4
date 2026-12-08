@@ -6,11 +6,13 @@
 // - 주소의 :id 부분(예: /books/1 → 1)을 useParams()로 읽어서 그 책을 불러옴
 // - ‹ 도서 목록 → /books,  [수정] → /books/{id}/edit
 // - [삭제]는 관리자와 도서 작성자에게만 표시
+// - [수정]은 도서 작성자에게만 표시
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useFetch } from '../api/useFetch';
 import DeleteBookDialog from '../components/DeleteBookDialog';
-import { canDeleteBook, getLoginUserId } from '../utils/bookPermissions';
+import MessageDialog from '../components/MessageDialog';
+import { canEditBook, canDeleteBook, getLoginUserId } from '../utils/bookPermissions';
 import './BookDetailPage.css';
 
 // 서버 주소는 각 파일에 적지 않고 .env의 VITE_API_URL 한 곳에서 관리 (useFetch가 붙여줌)
@@ -39,6 +41,7 @@ export default function BookDetailPage() {
   const [retry, setRetry] = useState(0);
   const [deleteError, setDeleteError] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [notice, setNotice] = useState(null); // 알림창: { message, after(닫은 뒤 할 일) }
 
   useEffect(() => {
     let ignore = false;
@@ -73,7 +76,8 @@ export default function BookDetailPage() {
     setDeleteError('');
     try {
       await deleteBook(`/books/${encodeURIComponent(bookId)}`, { method: 'DELETE' });
-      navigate('/books', { replace: true });
+      // 삭제 완료 알림 → [확인] 누르면 목록으로 (수정 화면의 삭제와 같은 방식)
+      setNotice({ message: '도서를 삭제했어요.', after: () => navigate('/books', { replace: true }) });
     } catch {
       setDeleteError('도서를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
     }
@@ -108,7 +112,9 @@ export default function BookDetailPage() {
       <div className="detail-topbar">
         <button type="button" className="detail-back" onClick={onBack}>‹ 도서 목록</button>
         <div className="detail-actions">
+          {canEditBook(getLoginUserId(), book) && (
           <button type="button" className="detail-btn" onClick={onEdit}>수정</button>
+          )}
           {canDeleteBook(getLoginUserId(), book) && (
             <button type="button" className="detail-btn detail-btn-danger" onClick={() => setConfirmingDelete(true)} disabled={deleting}>
               {deleting ? '삭제 중…' : '삭제'}
@@ -120,6 +126,12 @@ export default function BookDetailPage() {
       {deleteError && <p className="detail-delete-error" role="alert">{deleteError}</p>}
       {confirmingDelete && (
         <DeleteBookDialog title={book.TITLE} onCancel={() => setConfirmingDelete(false)} onConfirm={handleDelete} />
+      )}
+      {notice && (
+        <MessageDialog
+          message={notice.message}
+          onClose={() => { const after = notice.after; setNotice(null); after?.(); }}
+        />
       )}
 
       <section className="detail-card">

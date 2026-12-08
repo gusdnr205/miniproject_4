@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useFetch } from '../api/useFetch';
 import DeleteBookDialog from '../components/DeleteBookDialog';
+import MessageDialog from '../components/MessageDialog';
 import { canDeleteBook, getLoginUserId, isAdmin } from '../utils/bookPermissions';
 import { BOOK_STATUS, BOOK_STATUS_LABEL, STATUS_OPTIONS } from '../constants/bookStatus';
 import './BookListPage.css';
@@ -71,6 +72,7 @@ export default function BookListPage() {
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [deleting, setDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [notice, setNotice] = useState(null); // 알림창: { message } (목록에 그대로 머무르므로 after 없음)
   const [deleteError, setDeleteError] = useState('');
 
   // 입력 중인 값 (검색 버튼을 누르기 전)
@@ -181,6 +183,8 @@ export default function BookListPage() {
       setBooks((current) => current.filter((book) => !removedIds.has(book.ID)));
       setSelectedIds((current) => new Set([...current].filter((id) => !removedIds.has(id))));
       if (failedCount) setDeleteError(`${failedCount}권을 삭제하지 못했어요. 선택된 도서를 다시 시도해 주세요.`);
+      // 1권 이상 지웠으면 삭제 완료 알림 (실패한 권수는 위 빨간 문구로 따로 보여 줌)
+      if (removedIds.size > 0) setNotice({ message: `도서 ${removedIds.size}권을 삭제했어요.` });
     } finally {
       setDeleting(false);
     }
@@ -330,6 +334,7 @@ export default function BookListPage() {
         {confirmingDelete && (
             <DeleteBookDialog count={selectedBooks.length} onCancel={() => setConfirmingDelete(false)} onConfirm={handleDeleteSelected} />
         )}
+        {notice && <MessageDialog message={notice.message} onClose={() => setNotice(null)} />}
         {content}
       </div>
   );

@@ -6,6 +6,7 @@ import "../styles/ImgGenerator.css";
 import DeleteBookDialog from '../components/DeleteBookDialog';
 import { getLoginUserId } from '../utils/bookPermissions';
 import { useFetch } from '../api/useFetch';
+import MessageDialog from '../components/MessageDialog';
 import { BOOK_STATUS } from '../constants/bookStatus';
 
 // 도서 수정 페이지 (/books/:id/edit)
@@ -16,6 +17,7 @@ export default function BookEditPage() {
     const [genres, setGenres] = useState([]);
     const [coverUrl, setCoverUrl] = useState(''); // 화면에 보이는 표지 (AI로 새로 만들면 여기만 바뀜)
     const [confirmingDelete, setConfirmingDelete] = useState(false); // 삭제 확인창 열림 여부
+    const [notice, setNotice] = useState(null); // 알림창: { message, description, after(닫은 뒤 할 일) }
 
     const { request: fetchBook, loading: loadingBook, error: bookError } = useFetch();
     const { request: fetchGenres } = useFetch();
@@ -23,21 +25,19 @@ export default function BookEditPage() {
 
     useEffect(() => {
         let ignore = false; // 개발 모드에서 두 번 실행될 때 팝업이 두 번 뜨는 걸 막음
+        const loginId = getLoginUserId();
+        // 로그인 안 했으면 책을 불러오기 전에 바로 알림 → 로그인 화면으로
+        // (책을 먼저 불러오면, 없는 책일 때 '불러오지 못했어요'가 먼저 떠서 로그인 안내가 안 보임)
+        if (!loginId) {
+            setNotice({ message: '로그인 후 이용할 수 있어요.', after: () => navigate('/login', { replace: true }) });
+            return;
+        }
         fetchBook(`/books/${id}`)
             .then((data) => {
                 if (ignore) return;
                 // 내 책만 수정 가능: 남의 책이면 팝업 → 목록으로
-                const loginId = getLoginUserId();
-                // 로그인 안 했으면 팝업 → 로그인 화면으로
-                if (!loginId) {
-                    window.alert('로그인 후 이용할 수 있어요.');
-                    navigate('/login', { replace: true });
-                    return;
-                }
-                // 내 책만 수정 가능: 남의 책이면 팝업 → 목록으로
                 if (data.AUTHOR_ID !== loginId) {
-                    window.alert('본인이 등록한 도서만 수정할 수 있어요.');
-                    navigate('/books', { replace: true });
+                    setNotice({ message: '본인이 등록한 도서만 수정할 수 있어요.', after: () => navigate('/books', { replace: true }) });
                     return;
                 }
                 setBook(data);
@@ -65,8 +65,11 @@ export default function BookEditPage() {
                     STATUS: BOOK_STATUS.PUBLISHED,
                 },
             });
-            window.alert(book?.STATUS === BOOK_STATUS.DRAFT ? '작성을 완료했어요.' : '수정 내용을 저장했어요.');
-            navigate(`/books/${id}`);
+            // 저장 완료 알림 → [확인] 누르면 상세 화면으로 ([임시저장] 작성중이던 책이면 '완료' 문구)
+            setNotice({
+                message: book?.STATUS === BOOK_STATUS.DRAFT ? '작성을 완료했어요.' : '수정 내용을 저장했어요.',
+                after: () => navigate(`/books/${id}`),
+            });
         } catch {
             // 오류 문구는 saveError로 아래에 표시됨
         }
@@ -86,7 +89,7 @@ export default function BookEditPage() {
             });
             setBook(saved);                              // 저장된 내용을 "처음 값"으로 (바뀐 게 없음 상태)
             setCoverUrl(saved.COVER_IMAGE_URL ?? '');
-            window.alert('임시저장했어요.');
+            setNotice({ message: '임시저장했어요.' });
         } catch {
             // 오류 문구는 saveError로 아래에 표시됨
         }
@@ -97,15 +100,25 @@ export default function BookEditPage() {
         setConfirmingDelete(false);
         try {
             await saveBook(`/books/${id}`, { method: 'DELETE' });
-            window.alert('도서를 삭제했어요.');
-            navigate('/books', { replace: true });
+            // 삭제 완료 알림 → [확인] 누르면 목록으로
+            setNotice({ message: '도서를 삭제했어요.', after: () => navigate('/books', { replace: true }) });
         } catch {
             // 오류 문구는 saveError로 아래에 표시됨
         }
     };
 
+    // 알림창: 일찍 return하는 화면(불러오는 중·오류)에서도 보이도록 변수로 만들어 둠
+    // (로그인 안 함·남의 책이면 book이 비어 있어서 '불러오는 중' 화면 위에 알림이 뜸)
+    const dialog = notice && (
+        <MessageDialog
+            message={notice.message}
+            description={notice.description}
+            onClose={() => { const after = notice.after; setNotice(null); after?.(); }}
+        />
+    );
+
     if (loadingBook || (!book && !bookError)) {
-        return <main className="book-form-page"><p>도서 정보를 불러오는 중이에요…</p></main>;
+        return <main className="book-form-page"><p>도서 정보를 불러오는 중이에요…</p>{dialog}</main>;
     }
     if (bookError) {
         return (
@@ -114,6 +127,7 @@ export default function BookEditPage() {
                 <button type="button" className="book-form-button" onClick={() => navigate('/books')}>
                     목록으로
                 </button>
+                {dialog}
             </main>
         );
     }
@@ -165,6 +179,7 @@ export default function BookEditPage() {
                 allowCleanSubmit={isDraft}
                 submitting={saving}
             />
+            {dialog}
         </main>
     );
 }
