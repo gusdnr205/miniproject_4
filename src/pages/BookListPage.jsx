@@ -171,9 +171,17 @@ export default function BookListPage() {
       )));
       const removedIds = new Set(targets.filter((_, index) => results[index].status === 'fulfilled').map((book) => book.ID));
       const failedCount = targets.length - removedIds.size;
+      const deniedCount = results.filter((result) => result.status === 'rejected' && result.reason?.code === 'ACCESS_DENIED').length;
+      const otherFailedCount = failedCount - deniedCount;
       setBooks((current) => current.filter((book) => !removedIds.has(book.ID)));
       setSelectedIds((current) => new Set([...current].filter((id) => !removedIds.has(id))));
-      if (failedCount) setDeleteError(`${failedCount}권을 삭제하지 못했어요. 선택된 도서를 다시 시도해 주세요.`);
+      if (failedCount) {
+        const messages = [];
+        if (deniedCount > 0) { messages.push(`${deniedCount}권은 삭제 권한이 없어 삭제하지 못했어요.`); }
+        if (otherFailedCount > 0) { messages.push(`${otherFailedCount}권을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.`); }
+        setDeleteError(messages.join('\n'));
+      }
+        // setDeleteError(`${failedCount}권을 삭제하지 못했어요. 선택된 도서를 다시 시도해 주세요.`);
       // 1권 이상 지웠으면 삭제 완료 알림 (실패한 권수는 위 빨간 문구로 따로 보여 줌)
       if (removedIds.size > 0) setNotice({ message: `도서 ${removedIds.size}권을 삭제했어요.` });
     } finally {
