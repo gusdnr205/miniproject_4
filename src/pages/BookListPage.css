@@ -60,3 +60,10 @@
   padding: 56px 24px; color: #6b7570; font-size: 15px; }
 .list-state strong { color: #1c2420; font-size: 17px; }
 .list-state p { margin: 0 0 8px; }
+
+/* [임시저장] 상태 선택칸, 작성중 뱃지 */
+.list-search-status { width: 140px; }
+.list-card-cover-area { position: relative; }
+.list-card-badge { position: absolute; top: 10px; right: 10px; padding: 3px 10px; border-radius: 999px;
+  background: #f2a900; color: #fff; font-size: 12px; font-weight: 700; }
+.list-card-select { z-index: 1; } /* [임시저장] 표지 영역 위로 체크박스를 올림 */

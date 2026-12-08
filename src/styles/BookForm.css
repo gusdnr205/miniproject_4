@@ -240,5 +240,25 @@
   .book-form-page {
     padding: 24px 16px 40px;
   }
+
+  /* [임시저장] 임시저장 버튼: 저장(초록) 버튼과 구분되게 테두리만 */
+  .book-form-draft {
+    border-color: var(--color-primary, #1d6b50);
+    color: var(--color-primary, #1d6b50);
+  }
+  .book-form-draft:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  /* [임시저장] 수정 화면 상단: 작성중 안내 */
+  .book-draft-note {
+    margin: -4px 0 16px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm, 8px);
+    background: #fff6e0;
+    color: #8a5a00;
+    font-size: 14px;
+  }
 }
 

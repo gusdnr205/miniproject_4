@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import '../styles/BookForm.css';
 
-const TITLE_MAX = 100; // 제목 최대 글자 수 
+const TITLE_MAX = 100; // 제목 최대 글자 수
 const CONTENT_MAX = 1000; // 책 소개 최대 글자 수
 
 // 도서 등록·수정 공용 폼
@@ -13,17 +13,21 @@ const CONTENT_MAX = 1000; // 책 소개 최대 글자 수
 // submitting: 저장 중이면 true (버튼 비활성화)
 // cover: 표지 칸에 보여줄 내용 (수정 화면에서 표지·AI 버튼을 넣을 때 사용, 없으면 안내 문구)
 // onDelete: 넘기면 왼쪽 아래에 삭제 버튼이 생김 (수정 화면용)
+// onDraft: 넘기면 "임시저장" 버튼이 생김. 제목만 검사하고 { TITLE, AUTHOR_NM, GENRE, CONTENT }를 넘겨줌 (최연진)
+// allowCleanSubmit: true면 바뀐 내용이 없어도 저장 버튼을 누를 수 있음 (작성중인 책을 그대로 완료할 때)
 function BookForm({
-  genres = [],
-  initialBook = null,
-  defaultAuthor = '',
-  onSubmit = () => {},
-  onCancel = () => {},
-  submitting = false,
-  cover = null,
-  onDelete = null,
-  coverDirty = false,
-}) {
+                    genres = [],
+                    initialBook = null,
+                    defaultAuthor = '',
+                    onSubmit = () => {},
+                    onCancel = () => {},
+                    submitting = false,
+                    cover = null,
+                    onDelete = null,
+                    coverDirty = false,
+                    onDraft = null,
+                    allowCleanSubmit = false,
+                  }) {
   const isEdit = Boolean(initialBook);
   const [title, setTitle] = useState(initialBook?.TITLE ?? '');
   const [authorNm, setAuthorNm] = useState(initialBook?.AUTHOR_NM ?? defaultAuthor);
@@ -46,6 +50,14 @@ function BookForm({
     return Object.keys(next).length === 0;
   };
 
+  // [임시저장] 임시저장은 제목만 필수 (목록에서 어떤 책인지 알아볼 수 있어야 하므로)
+  const validateDraft = () => {
+    const next = {};
+    if (!title.trim()) next.title = '임시저장하려면 제목을 입력해 주세요.';
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
   // 처음 값과 지금 값이 하나라도 다르면 "고친 게 있음"
   const initial = {
     title: initialBook?.TITLE ?? '',
@@ -54,10 +66,21 @@ function BookForm({
     content: initialBook?.CONTENT ?? '',
   };
   const isDirty =
-    title !== initial.title ||
-    authorNm !== initial.authorNm ||
-    String(genre) !== initial.genre ||
-    content !== initial.content || coverDirty;
+      title !== initial.title ||
+      authorNm !== initial.authorNm ||
+      String(genre) !== initial.genre ||
+      content !== initial.content || coverDirty;
+
+  // [임시저장] 고친 게 있는데 새로고침·탭 닫기를 하면 브라우저가 한 번 물어봄
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
 
   // 취소: 고친 게 있을 때만 한 번 물어봄
   const handleCancel = () => {
@@ -76,126 +99,147 @@ function BookForm({
     });
   };
 
+  // [임시저장] 비어 있는 장르는 null로 보냄 (서버가 작성중이면 비어 있어도 저장)
+  const handleDraft = () => {
+    if (!validateDraft()) return;
+    onDraft({
+      TITLE: title.trim(),
+      AUTHOR_NM: authorNm.trim(),
+      GENRE: genre ? Number(genre) : null,
+      CONTENT: content.trim(),
+    });
+  };
+
   return (
-    <form className="book-form" onSubmit={handleSubmit} noValidate>
-      <div className="book-form-card">
-        <section className="book-form-fields">
-          <h2 className="book-form-section">기본 정보</h2>
+      <form className="book-form" onSubmit={handleSubmit} noValidate>
+        <div className="book-form-card">
+          <section className="book-form-fields">
+            <h2 className="book-form-section">기본 정보</h2>
 
-          <div className="book-form-label-row">
-            <label className="book-form-label" htmlFor="book-title">
-              제목 <span className="book-form-required">*</span>
-            </label>
-            {errors.title && <span className="book-form-error">{errors.title}</span>}
-          </div>
-          <input
-            id="book-title"
-            className="book-form-input"
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              clearError('title');
-            }}
-            placeholder="도서 제목을 입력하세요 (100자 이내)"
-            maxLength={TITLE_MAX}
-            aria-invalid={Boolean(errors.title)}
-          />
-
-          <div className="book-form-row">
-            <div>
-              <label className="book-form-label" htmlFor="book-author">저자</label>
-              <input
-                id="book-author"
-                className="book-form-input"
-                value={authorNm}
-                onChange={(e) => setAuthorNm(e.target.value)}
-                placeholder="저자명을 입력하세요"
-              />
+            <div className="book-form-label-row">
+              <label className="book-form-label" htmlFor="book-title">
+                제목 <span className="book-form-required">*</span>
+              </label>
+              {errors.title && <span className="book-form-error">{errors.title}</span>}
             </div>
-            <div>
-              <div className="book-form-label-row">
-                <label className="book-form-label" htmlFor="book-genre">
-                  장르 <span className="book-form-required">*</span>
-                </label>
-                {errors.genre && <span className="book-form-error">{errors.genre}</span>}
-              </div>
-              <select
-                id="book-genre"
+            <input
+                id="book-title"
                 className="book-form-input"
-                value={genre}
+                value={title}
                 onChange={(e) => {
-                  setGenre(e.target.value);
-                  clearError('genre');
+                  setTitle(e.target.value);
+                  clearError('title');
                 }}
-                aria-invalid={Boolean(errors.genre)}
+                placeholder="도서 제목을 입력하세요 (100자 이내)"
+                maxLength={TITLE_MAX}
+                aria-invalid={Boolean(errors.title)}
+            />
+
+            <div className="book-form-row">
+              <div>
+                <label className="book-form-label" htmlFor="book-author">저자</label>
+                <input
+                    id="book-author"
+                    className="book-form-input"
+                    value={authorNm}
+                    onChange={(e) => setAuthorNm(e.target.value)}
+                    placeholder="저자명을 입력하세요"
+                />
+              </div>
+              <div>
+                <div className="book-form-label-row">
+                  <label className="book-form-label" htmlFor="book-genre">
+                    장르 <span className="book-form-required">*</span>
+                  </label>
+                  {errors.genre && <span className="book-form-error">{errors.genre}</span>}
+                </div>
+                <select
+                    id="book-genre"
+                    className="book-form-input"
+                    value={genre}
+                    onChange={(e) => {
+                      setGenre(e.target.value);
+                      clearError('genre');
+                    }}
+                    aria-invalid={Boolean(errors.genre)}
+                >
+                  <option value="">장르를 선택하세요</option>
+                  {genres.map((g) => (
+                      <option key={g.ID} value={g.ID}>{g.GENRE_NM}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="book-form-label-row">
+              <label className="book-form-label" htmlFor="book-content">
+                책 소개 <span className="book-form-required">*</span>
+              </label>
+              {errors.content && <span className="book-form-error">{errors.content}</span>}
+            </div>
+            <textarea
+                id="book-content"
+                className="book-form-input book-form-textarea"
+                value={content}
+                onChange={(e) => {
+                  setContent(e.target.value);
+                  clearError('content');
+                }}
+                placeholder="도서 내용을 입력하세요"
+                rows={6}
+                maxLength={CONTENT_MAX}
+                aria-invalid={Boolean(errors.content)}
+            />
+            <p className="book-form-count">{content.length} / {CONTENT_MAX}자</p>
+          </section>
+
+          <section className="book-form-cover">
+            <h2 className="book-form-section">표지 이미지</h2>
+            {typeof cover === 'function'
+                ? cover({ TITLE: title, AUTHOR_NM: authorNm, GENRE: Number(genre), CONTENT: content })
+                : cover ?? (
+                <div className="book-form-cover-box book-form-cover-empty">
+                  <strong>등록된 표지가 없어요</strong>
+                  <span>등록 후 AI 표지를 만들 수 있어요.</span>
+                </div>
+            )}
+          </section>
+        </div>
+
+        <div className="book-form-actions">
+          {onDelete && (
+              <button
+                  type="button"
+                  className="book-form-button book-form-delete"
+                  onClick={onDelete}
+                  disabled={submitting}
               >
-                <option value="">장르를 선택하세요</option>
-                {genres.map((g) => (
-                  <option key={g.ID} value={g.ID}>{g.GENRE_NM}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="book-form-label-row">
-            <label className="book-form-label" htmlFor="book-content">
-              책 소개 <span className="book-form-required">*</span>
-            </label>
-            {errors.content && <span className="book-form-error">{errors.content}</span>}
-          </div>
-          <textarea
-            id="book-content"
-            className="book-form-input book-form-textarea"
-            value={content}
-            onChange={(e) => {
-              setContent(e.target.value);
-              clearError('content');
-            }}
-            placeholder="도서 내용을 입력하세요"
-            rows={6}
-            maxLength={CONTENT_MAX}
-            aria-invalid={Boolean(errors.content)}
-          />
-          <p className="book-form-count">{content.length} / {CONTENT_MAX}자</p>
-        </section>
-
-        <section className="book-form-cover">
-          <h2 className="book-form-section">표지 이미지</h2>
-          {typeof cover === 'function'
-            ? cover({ TITLE: title, AUTHOR_NM: authorNm, GENRE: Number(genre), CONTENT: content })
-            : cover ?? (
-            <div className="book-form-cover-box book-form-cover-empty">
-              <strong>등록된 표지가 없어요</strong>
-              <span>등록 후 AI 표지를 만들 수 있어요.</span>
-            </div>
+                삭제
+              </button>
           )}
-        </section>
-      </div>
-
-      <div className="book-form-actions">
-        {onDelete && (
-          <button
-            type="button"
-            className="book-form-button book-form-delete"
-            onClick={onDelete}
-            disabled={submitting}
-          >
-            삭제
+          <button type="button" className="book-form-button book-form-cancel" onClick={handleCancel}>
+            취소
           </button>
-        )}
-        <button type="button" className="book-form-button book-form-cancel" onClick={handleCancel}>
-          취소
-        </button>
-        <button
-          type="submit"
-          className="book-form-button book-form-submit"
-          disabled={submitting || (isEdit && !isDirty)}
-          title={isEdit && !isDirty ? '바뀐 내용이 없어요' : undefined}
-        >
-          {submitting ? '저장 중…' : isEdit ? '저장' : '등록'}
-        </button>
-      </div>
-    </form>
+          {onDraft && (
+              <button
+                  type="button"
+                  className="book-form-button book-form-draft"
+                  onClick={handleDraft}
+                  disabled={submitting}
+              >
+                임시저장
+              </button>
+          )}
+          <button
+              type="submit"
+              className="book-form-button book-form-submit"
+              disabled={submitting || (isEdit && !isDirty && !allowCleanSubmit)}
+              title={isEdit && !isDirty && !allowCleanSubmit ? '바뀐 내용이 없어요' : undefined}
+          >
+            {submitting ? '저장 중…' : isEdit ? '저장' : '등록'}
+          </button>
+        </div>
+      </form>
   );
 }
 
