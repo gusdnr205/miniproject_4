@@ -40,14 +40,16 @@ export default function LoginPage({ onLogin }) {
     }
 
     setLoading(true);
-    try {
-      const res = await fetch(
-        `${API_URL}/user?ID=${encodeURIComponent(userId.trim())}&PASSWORD=${encodeURIComponent(password)}`
-      );
-      if (!res.ok) throw new Error("서버 오류");
-      const users = await res.json();
+        try {
+      // JWT 로그인: POST /login 으로 아이디·비밀번호를 보내고, 성공하면 토큰을 받는다
+      const res = await fetch(`${API_URL.replace(/\/+$/, "")}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ID: userId.trim(), PASSWORD: password }),
+      });
 
-      if (users.length === 0) {
+      // 401 = 아이디 또는 비밀번호가 틀림 (서버가 MEMBER_NOT_FOUND로 응답)
+      if (res.status === 401) {
         // ★ 실패 횟수 올리고, 5번째면 30초 잠금
         const fail = lock.fail + 1;
         const locked = fail >= MAX_FAIL;
@@ -62,16 +64,19 @@ export default function LoginPage({ onLogin }) {
         );
         return;
       }
+      if (!res.ok) throw new Error("서버 오류");
+      const data = await res.json(); // { token, ID, USER_NM, role }
 
       // ★ 로그인 성공하면 실패 기록 초기화
       localStorage.removeItem("loginLock");
 
-      // 비밀번호는 빼고 저장
-      const loginUser = { id: users[0].ID, userNm: users[0].USER_NM };
+      // 비밀번호는 빼고 저장 + 이후 요청에 쓸 토큰도 저장
+      const loginUser = { id: data.ID, userNm: data.USER_NM };
+      localStorage.setItem("token", data.token);
       localStorage.setItem("loginUser", JSON.stringify(loginUser));
       onLogin(loginUser);
     } catch {
-      setError("서버에 연결할 수 없어요. json-server가 켜져 있는지 확인해주세요.");
+      setError("서버에 연결할 수 없어요. 서버가 켜져 있는지 확인해주세요.");
     } finally {
       setLoading(false);
     }
