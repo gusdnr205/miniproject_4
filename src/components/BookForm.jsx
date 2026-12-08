@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import MessageDialog from './MessageDialog';
 import '../styles/BookForm.css';
 
-const TITLE_MAX = 100; // 제목 최대 글자 수 
+const TITLE_MAX = 100; // 제목 최대 글자 수
 const CONTENT_MAX = 1000; // 책 소개 최대 글자 수
 const EMPTY_SERVER_ERRORS = {};
 
@@ -15,6 +15,8 @@ const EMPTY_SERVER_ERRORS = {};
 // submitting: 저장 중이면 true (버튼 비활성화)
 // cover: 표지 칸에 보여줄 내용 (수정 화면에서 표지·AI 버튼을 넣을 때 사용, 없으면 안내 문구)
 // onDelete: 넘기면 왼쪽 아래에 삭제 버튼이 생김 (수정 화면용)
+// onDraft: 넘기면 "임시저장" 버튼이 생김. 제목만 검사하고 { TITLE, AUTHOR_NM, GENRE, CONTENT }를 넘겨줌 (최연진)
+// allowCleanSubmit: true면 바뀐 내용이 없어도 저장 버튼을 누를 수 있음 (작성중인 책을 그대로 완료할 때)
 function BookForm({
   genres = [],
   initialBook = null,
@@ -27,6 +29,8 @@ function BookForm({
   coverDirty = false,
   defaultValues = {},
   serverErrors = EMPTY_SERVER_ERRORS,
+  onDraft = null,
+  allowCleanSubmit = false,
 }) {
   const isEdit = Boolean(initialBook);
   const [title, setTitle] = useState(initialBook?.TITLE ?? defaultValues.TITLE ?? '');
@@ -59,6 +63,14 @@ function BookForm({
     return Object.keys(next).length === 0;
   };
 
+  // [임시저장] 임시저장은 제목만 필수 (목록에서 어떤 책인지 알아볼 수 있어야 하므로)
+  const validateDraft = () => {
+    const next = {};
+    if (!title.trim()) next.title = '임시저장하려면 제목을 입력해 주세요.';
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
   // 처음 값과 지금 값이 하나라도 다르면 "고친 게 있음"
   const initial = {
     title: initialBook?.TITLE ?? '',
@@ -71,6 +83,17 @@ function BookForm({
     authorNm !== initial.authorNm ||
     String(genre) !== initial.genre ||
     content !== initial.content || coverDirty;
+
+  // [임시저장] 고친 게 있는데 새로고침·탭 닫기를 하면 브라우저가 한 번 물어봄
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
 
   // 취소: 고친 게 있을 때만 확인창을 띄워 한 번 물어봄 (고친 게 없으면 바로 나감)
   const handleCancel = () => {
@@ -89,6 +112,17 @@ function BookForm({
       TITLE: title.trim(),
       AUTHOR_NM: authorNm.trim(),
       GENRE: Number(genre),
+      CONTENT: content.trim(),
+    });
+  };
+
+  // [임시저장] 비어 있는 장르는 null로 보냄 (서버가 작성중이면 비어 있어도 저장)
+  const handleDraft = () => {
+    if (!validateDraft()) return;
+    onDraft({
+      TITLE: title.trim(),
+      AUTHOR_NM: authorNm.trim(),
+      GENRE: genre ? Number(genre) : null,
       CONTENT: content.trim(),
     });
   };
@@ -203,11 +237,21 @@ function BookForm({
         <button type="button" className="book-form-button book-form-cancel" onClick={handleCancel}>
           취소
         </button>
+        {onDraft && (
+          <button
+            type="button"
+            className="book-form-button book-form-draft"
+            onClick={handleDraft}
+            disabled={submitting}
+          >
+            임시저장
+          </button>
+        )}
         <button
           type="submit"
           className="book-form-button book-form-submit"
-          disabled={submitting || (isEdit && !isDirty)}
-          title={isEdit && !isDirty ? '바뀐 내용이 없어요' : undefined}
+          disabled={submitting || (isEdit && !isDirty && !allowCleanSubmit)}
+          title={isEdit && !isDirty && !allowCleanSubmit ? '바뀐 내용이 없어요' : undefined}
         >
           {submitting ? '저장 중…' : isEdit ? '저장' : '등록'}
         </button>

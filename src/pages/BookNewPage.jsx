@@ -5,6 +5,7 @@ import ImgGeneratorTab from '../components/ImgGeneratorTab';
 import "../styles/ImgGenerator.css";
 import { useFetch } from '../api/useFetch';
 import MessageDialog from '../components/MessageDialog';
+import { BOOK_STATUS } from '../constants/bookStatus';
 
 // 로그인할 때 LoginPage가 저장한 사용자 정보 { id, userNm }
 function getLoginUser() {
@@ -43,7 +44,9 @@ export default function BookNewPage() {
   }, [loginUser.id, navigate]);
 
   // 도서 등록: POST /books → 성공하면 새 도서 상세 화면으로 이동
-  const handleSubmit = async (values) => {
+  // [임시저장] status가 DRAFT면 작성중으로 저장 → 수정 화면으로 이동해 이어서 작성
+  //           status가 PUBLISHED면 완료로 저장 → 상세 화면으로 이동 (기존과 같음)
+  const saveNewBook = async (values, status) => {
     const now = new Date().toISOString();
     try {
       const saved = await saveBook('/books', {
@@ -55,8 +58,14 @@ export default function BookNewPage() {
           COVER_IMAGE_URL: coverUrl,
           CREATED_AT: now,
           UPDATED_AT: now,
+          STATUS: status,
         },
       });
+      if (status === BOOK_STATUS.DRAFT) {
+        // [임시저장] 임시저장 알림 → [확인] 누르면 수정 화면으로 이동해 이어서 작성
+        setNotice({ message: '임시저장했어요.', description: '이어서 작성할 수 있어요.', after: () => navigate(`/books/${saved.ID}/edit`) });
+        return;
+      }
       // 등록 완료 알림 → [확인] 누르면 새 도서 상세 화면으로
       setNotice({ message: '도서를 등록했어요.', after: () => navigate(`/books/${saved.ID}`) });
     } catch {
@@ -106,7 +115,8 @@ export default function BookNewPage() {
         defaultAuthor={loginUser.userNm ?? ''}
         cover={renderCover}
         coverDirty={coverUrl !== ''}
-        onSubmit={handleSubmit}
+        onSubmit={(values) => saveNewBook(values, BOOK_STATUS.PUBLISHED)}
+        onDraft={(values) => saveNewBook(values, BOOK_STATUS.DRAFT)}
         onCancel={() => navigate('/books')}
         submitting={saving}
         serverErrors={saveError?.code === 'VALIDATION_ERROR' ? saveError.details : null}
