@@ -132,7 +132,7 @@ export default function BookEditPage() {
   return (
     <main className="book-form-page">
       <h1 className="book-form-title">도서 수정</h1>
-      {saveError && (<p className="book-form-error" role="alert">
+      {saveError && Object.keys(saveError.details ?? {}).length === 0 && (<p className="book-form-error" role="alert">
         {saveError.code === 'BOOK_NOT_FOUND'
           ? '해당 도서는 이미 삭제되어 작업할 수 없습니다. 도서 목록을 새로 확인해 주세요.'
           : '요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'}
@@ -153,6 +153,7 @@ export default function BookEditPage() {
         onCancel={() => navigate(`/books/${id}`)}
         onDelete={() => setConfirmingDelete(true)}
         submitting={saving}
+        serverErrors={saveError?.details}
       />
       {dialog}
     </main>

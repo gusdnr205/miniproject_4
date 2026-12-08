@@ -4,6 +4,7 @@ import '../styles/BookForm.css';
 
 const TITLE_MAX = 100; // 제목 최대 글자 수 
 const CONTENT_MAX = 1000; // 책 소개 최대 글자 수
+const EMPTY_SERVER_ERRORS = {};
 
 // 도서 등록·수정 공용 폼
 // genres: 장르 목록 (GET /genre 결과)
@@ -25,6 +26,7 @@ function BookForm({
   onDelete = null,
   coverDirty = false,
   defaultValues = {},
+  serverErrors = EMPTY_SERVER_ERRORS,
 }) {
   const isEdit = Boolean(initialBook);
   const [title, setTitle] = useState(initialBook?.TITLE ?? defaultValues.TITLE ?? '');
@@ -33,10 +35,18 @@ function BookForm({
   const [content, setContent] = useState(initialBook?.CONTENT ?? defaultValues.CONTENT ?? '');
   const [errors, setErrors] = useState({});
   const [confirmingLeave, setConfirmingLeave] = useState(false); // '나갈까요?' 확인창 열림 여부
+  const [dismissedServerErrors, setDismissedServerErrors] = useState({});
+  const normalizedServerErrors = Object.fromEntries(
+    Object.entries(serverErrors ?? {}).map(([field, message]) => [field.toLowerCase(), message]),
+  );
+  const fieldError = (field) => errors[field] || (
+    dismissedServerErrors[field] ? undefined : normalizedServerErrors[field]
+  );
 
   // 입력하면 그 칸의 오류 문구만 바로 지움
   const clearError = (field) => {
     setErrors((prev) => ({ ...prev, [field]: undefined }));
+    setDismissedServerErrors((prev) => ({ ...prev, [field]: true }));
   };
 
   // 유효성 검사: 제목·장르·책 소개는 필수 (공백만 입력도 안 됨)
@@ -74,6 +84,7 @@ function BookForm({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!validate()) return;
+    setDismissedServerErrors({});
     onSubmit({
       TITLE: title.trim(),
       AUTHOR_NM: authorNm.trim(),
@@ -92,7 +103,7 @@ function BookForm({
             <label className="book-form-label" htmlFor="book-title">
               제목 <span className="book-form-required">*</span>
             </label>
-            {errors.title && <span className="book-form-error">{errors.title}</span>}
+            {fieldError('title') && <span className="book-form-error">{fieldError('title')}</span>}
           </div>
           <input
             id="book-title"
@@ -104,7 +115,7 @@ function BookForm({
             }}
             placeholder="도서 제목을 입력하세요 (100자 이내)"
             maxLength={TITLE_MAX}
-            aria-invalid={Boolean(errors.title)}
+            aria-invalid={Boolean(fieldError('title'))}
           />
 
           <div className="book-form-row">
@@ -123,7 +134,7 @@ function BookForm({
                 <label className="book-form-label" htmlFor="book-genre">
                   장르 <span className="book-form-required">*</span>
                 </label>
-                {errors.genre && <span className="book-form-error">{errors.genre}</span>}
+                {fieldError('genre') && <span className="book-form-error">{fieldError('genre')}</span>}
               </div>
               <select
                 id="book-genre"
@@ -133,7 +144,7 @@ function BookForm({
                   setGenre(e.target.value);
                   clearError('genre');
                 }}
-                aria-invalid={Boolean(errors.genre)}
+                aria-invalid={Boolean(fieldError('genre'))}
               >
                 <option value="">장르를 선택하세요</option>
                 {genres.map((g) => (
@@ -147,7 +158,7 @@ function BookForm({
             <label className="book-form-label" htmlFor="book-content">
               책 소개 <span className="book-form-required">*</span>
             </label>
-            {errors.content && <span className="book-form-error">{errors.content}</span>}
+            {fieldError('content') && <span className="book-form-error">{fieldError('content')}</span>}
           </div>
           <textarea
             id="book-content"
@@ -160,7 +171,7 @@ function BookForm({
             placeholder="도서 내용을 입력하세요"
             rows={6}
             maxLength={CONTENT_MAX}
-            aria-invalid={Boolean(errors.content)}
+            aria-invalid={Boolean(fieldError('content'))}
           />
           <p className="book-form-count">{content.length} / {CONTENT_MAX}자</p>
         </section>
