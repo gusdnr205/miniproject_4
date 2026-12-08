@@ -61,7 +61,7 @@ export default function BookDetailPage() {
         if (ignore) return;
         console.error(err);
         // useFetch는 실패하면 "요청 실패 (404)"처럼 상태 번호를 담아 알려줌 → 404면 없는 책
-        setStatus(err.message.includes('404') ? 'notFound' : 'error');
+        setStatus(err.code === "BOOK_NOT_FOUND" ? 'notFound' : 'error');
       }
     }
     load();
