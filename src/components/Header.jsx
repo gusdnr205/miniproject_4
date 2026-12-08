@@ -4,6 +4,7 @@
 
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
+import { clearCache } from '../api/offlineCache';
 import './Header.css';
 
 // 로그인할 때 LoginPage가 localStorage에 저장해 둔 정보를 꺼냄
@@ -24,6 +25,8 @@ export default function Header() {
 
   const handleLogout = () => {
     localStorage.removeItem('loginUser'); // 저장된 로그인 정보 삭제
+    localStorage.removeItem('token'); // 로그인 토큰(JWT) 삭제
+    clearCache(); // 오프라인용으로 저장해 둔 도서도 삭제(다른 사용자와 섞이지 않게)  
     navigate('/login', { replace: true }); // 로그인 화면으로 이동 (뒤로가기로 못 돌아오게 교체)
   };
 
