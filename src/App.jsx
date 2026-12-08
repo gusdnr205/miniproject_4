@@ -6,11 +6,13 @@ import BookListPage from './pages/BookListPage';
 import BookDetailPage from './pages/BookDetailPage';
 import BookNewPage from './pages/BookNewPage';
 import BookEditPage from './pages/BookEditPage';
+import OfflineBanner from './components/OfflineBanner';
 
 function BookLayout() {
   return (
     <>
       <Header />
+      <OfflineBanner />
       <div className="book-layout-content"><Outlet /></div>
       <Footer />
     </>
