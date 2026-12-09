@@ -2,7 +2,7 @@
 // 역할: 모든 페이지 상단에 들어가는 네비게이션 (로고, 메뉴, 로그인 유저 정보, 로그아웃)
 // 사용법: 어느 페이지에서나 <Header /> 만 쓰면 됨 (props 필요 없음)
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
 import { clearCache } from '../api/offlineCache';
 import './Header.css';
@@ -21,7 +21,14 @@ function getLoginUser() {
 export default function Header() {
   const navigate = useNavigate(); // 주소를 바꿔 화면을 이동시키는 함수
   const { pathname } = useLocation(); // 지금 주소 (예: '/books', '/books/new')
-  const [loginUser] = useState(getLoginUser); // 화면이 처음 뜰 때 한 번만 로그인 정보를 읽음
+  const [loginUser, setLoginUser] = useState(getLoginUser); // 화면이 처음 뜰 때 로그인 정보를 읽음
+
+  // 마이페이지에서 이름을 바꾸면 'login-user-changed' 신호가 옴 → 다시 읽어서 헤더 이름 갱신
+  useEffect(() => {
+    const refresh = () => setLoginUser(getLoginUser());
+    window.addEventListener('login-user-changed', refresh);
+    return () => window.removeEventListener('login-user-changed', refresh);
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('loginUser'); // 저장된 로그인 정보 삭제
@@ -64,7 +71,15 @@ export default function Header() {
 
           {loginUser ? (
             <div className="header-user">
-              <span className="header-user-name">{loginUser.userNm}</span>
+              {/* 이름을 누르면 마이페이지로 이동 */}
+              <button
+                type="button"
+                className={pathname === '/mypage' ? 'header-user-name header-user-link active' : 'header-user-name header-user-link'}
+                onClick={() => navigate('/mypage')}
+                title="마이페이지"
+              >
+                {loginUser.userNm}
+              </button>
               <button type="button" className="header-logout" onClick={handleLogout}>
                 로그아웃
               </button>
