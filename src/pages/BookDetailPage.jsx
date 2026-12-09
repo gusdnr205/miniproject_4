@@ -105,7 +105,7 @@ export default function BookDetailPage() {
     return (
       <div className="detail-state">
         <strong>도서 정보를 불러오지 못했어요</strong>
-        <p>json-server가 켜져 있는지 확인하고 다시 시도해주세요.</p>
+        <p>서버 연결과 요청 내용을 확인하고 다시 시도해주세요.</p>
         <button type="button" className="detail-btn" onClick={() => setRetry((n) => n + 1)}>다시 시도</button>
       </div>
     );

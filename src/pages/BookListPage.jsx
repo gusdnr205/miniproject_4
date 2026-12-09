@@ -214,7 +214,7 @@ export default function BookListPage() {
     content = (
       <div className="list-state">
         <strong>도서 목록을 불러오지 못했어요</strong>
-        <p>json-server가 켜져 있는지 확인하고 다시 시도해주세요.</p>
+        <p>서버 연결과 요청 내용을 확인하고 다시 시도해주세요.</p>
         <button type="button" className="list-btn" onClick={() => setRetry((n) => n + 1)}>다시 시도</button>
       </div>
     );
