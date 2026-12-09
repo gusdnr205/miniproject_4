@@ -86,29 +86,51 @@ export default function BookNewPage() {
   if (!loginUser.id) return dialog;
 
   const renderCover = (values) => (
-  <div className="book-cover-panel">
-      {coverUrl ? (
-        <img className="book-cover-image" src={coverUrl} alt={`새 표지`} />
-      ) : (
-        <div className="book-form-cover-box book-form-cover-empty">
-          <strong>등록된 표지가 없어요</strong>
-          <span>아래 버튼으로 AI 표지를 만들 수 있어요.</span>
-        </div>
-      )}    <ImgGeneratorTab
-      book={{ ...values, COVER_IMAGE_URL: coverUrl }}
-      label={coverUrl ? 'AI 표지 수정' : 'AI 표지 생성'}
-      initialKeywords={draft?.keywords}
-      initialRequest={draft?.prompt}
-      onApply={setCoverUrl}
-    />
-  </div>
-);
+    <div className="book-cover-panel">
+        {coverUrl ? (
+          <img className="book-cover-image" src={coverUrl} alt={`새 표지`} />
+        ) : (
+          <div className="book-form-cover-box book-form-cover-empty">
+            <strong>등록된 표지가 없어요</strong>
+            <span>아래 버튼으로 AI 표지를 만들 수 있어요.</span>
+          </div>
+        )}    <ImgGeneratorTab
+        book={{ ...values, COVER_IMAGE_URL: coverUrl }}
+        label={coverUrl ? 'AI 표지 수정' : 'AI 표지 생성'}
+        initialKeywords={draft?.keywords}
+        initialRequest={draft?.prompt}
+        onApply={setCoverUrl}
+      />
+    </div>
+  );
+
+  // bookForm 포함 에러면 옆에 표시, id 에러면 일반 에러로 표시하기 위한 필터
+  const bookFormFields = new Set(['title', 'content', 'genre']);
+  const formServerErrors =
+    saveError?.code === 'VALIDATION_ERROR'
+      ? Object.fromEntries(
+          Object.entries(saveError.details ?? {}).filter(([field]) =>
+            bookFormFields.has(field.toLowerCase())
+          )
+        )
+      : {};
+  const hasFormServerErrors = Object.keys(formServerErrors).length > 0;
+  const idError = Object.entries(saveError?.details ?? {})
+    .find(([field]) => field.toLowerCase() === 'id')?.[1];
 
   return (
     <main className="book-form-page">
       <h1 className="book-form-title">도서 등록</h1>
       {genreError && <p className="book-form-error" role="alert">장르 목록을 불러오지 못했어요.</p>}
-      {saveError && saveError.code !== 'VALIDATION_ERROR' && <p className="book-form-error" role="alert">도서를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
+      {saveError && !hasFormServerErrors && (
+        <p className="book-form-error" role="alert">
+          {idError
+            ? `도서 번호 형식이 올바르지 않습니다. ${idError}`
+            : saveError.code === 'VALIDATION_ERROR'
+              ? saveError.message
+              : '도서를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.'}
+        </p>
+      )}
       <BookForm
         defaultValues={draft?.book}
         genres={genres}
@@ -119,7 +141,7 @@ export default function BookNewPage() {
         onDraft={(values) => saveNewBook(values, BOOK_STATUS.DRAFT)}
         onCancel={() => navigate('/books')}
         submitting={saving}
-        serverErrors={saveError?.code === 'VALIDATION_ERROR' ? saveError.details : null}
+        serverErrors={formServerErrors}
       />
       {dialog}
     </main>

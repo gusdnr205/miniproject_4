@@ -1,4 +1,4 @@
-import { Outlet, Route, Routes, useNavigate, useLocation } from 'react-router';
+import { Outlet, Route, Routes, useNavigate, useLocation, Navigate } from 'react-router';
 import Footer from './components/Footer';
 import Header from './components/Header';
 import LoginPage from './pages/LoginPage';
@@ -51,6 +51,8 @@ export default function App() {
         <Route path=":id" element={<BookDetailPage />} />
         <Route path=":id/edit" element={<BookEditPage />} />
       </Route>
+      <Route path="*" element={<Navigate to="/books" replace />} />   
     </Routes>
   );
+  // 설정되지 않은 그 외 path는 /books로 리디렉팅
 }

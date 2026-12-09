@@ -12,6 +12,7 @@ import { useNavigate, useParams } from 'react-router';
 import { useFetch } from '../api/useFetch';
 import DeleteBookDialog from '../components/DeleteBookDialog';
 import MessageDialog from '../components/MessageDialog';
+import ImageWithDownload from '../components/ImgGeneratorDownload';
 import { canEditBook, canDeleteBook, getLoginUserId } from '../utils/bookPermissions';
 import './BookDetailPage.css';
 
@@ -104,7 +105,7 @@ export default function BookDetailPage() {
     return (
       <div className="detail-state">
         <strong>도서 정보를 불러오지 못했어요</strong>
-        <p>json-server가 켜져 있는지 확인하고 다시 시도해주세요.</p>
+        <p>서버 연결과 요청 내용을 확인하고 다시 시도해주세요.</p>
         <button type="button" className="detail-btn" onClick={() => setRetry((n) => n + 1)}>다시 시도</button>
       </div>
     );
@@ -142,7 +143,12 @@ export default function BookDetailPage() {
       <section className="detail-card">
         <div className="detail-cover-area">
           {book.COVER_IMAGE_URL ? (
-            <img className="detail-cover" src={book.COVER_IMAGE_URL} alt={`${book.TITLE} 표지`} />
+            <ImageWithDownload
+              imageUrl={book.COVER_IMAGE_URL}
+              fileName={`${book.TITLE || 'book'}-cover.png`}
+              imageClassName="detail-cover"
+              alt={`${book.TITLE} 표지`}
+            />
           ) : (
             <div className="detail-cover detail-cover-empty">표지 없음</div>
           )}

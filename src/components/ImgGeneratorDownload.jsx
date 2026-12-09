@@ -1,3 +1,5 @@
+import '../styles/ImageDownload.css'
+
 async function downloadImageAsPng(imageUrl, fileName) {
   if (!imageUrl) return
 
@@ -43,14 +45,14 @@ async function downloadImageAsPng(imageUrl, fileName) {
   }
 }
 
-function ImageWithDownload({ imageUrl, fileName }) {
+function ImageWithDownload({ imageUrl, fileName, imageClassName = 'img-gen-cover', alt = '' }) {
   return (
-    <div className='img-gen-cover-wrap'>
-      <img className='img-gen-cover' src={imageUrl || undefined} />
+    <div className='cover-img-wrap'>
+      <img className={imageClassName} src={imageUrl || undefined} alt={alt} />
       {imageUrl && (
         <button
           type='button'
-          className='img-gen-download'
+          className='cover-img-download'
           aria-label='PNG download'
           title='PNG download'
           onClick={() => downloadImageAsPng(imageUrl, fileName)}
@@ -64,4 +66,5 @@ function ImageWithDownload({ imageUrl, fileName }) {
   )
 }
 
+export { downloadImageAsPng }
 export default ImageWithDownload
