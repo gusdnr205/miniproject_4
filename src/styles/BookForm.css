@@ -41,6 +41,42 @@
   color: var(--color-text, #1f2a24);
 }
 
+.book-form-cover-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.book-form-cover-heading .book-form-section { margin: 0; }
+.book-form-upload {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border, #dfe5e0);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-text, #1f2a24);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.book-form-upload:hover {
+  border-color: var(--color-primary, #1d6b50);
+  color: var(--color-primary, #1d6b50);
+}
+.book-form-file-input { display: none; }
+.book-form-cover.is-cover-dragging {
+  border-radius: 12px;
+  outline: 2px dashed var(--color-primary, #1d6b50);
+  outline-offset: 8px;
+  background: #f2f8f5;
+}
+.book-form-upload-error {
+  margin: -8px 0 12px;
+  color: var(--color-danger, #a33a2a);
+  font-size: 13px;
+}
+
 .book-form-label {
   display: block;
   margin: 14px 0 6px;

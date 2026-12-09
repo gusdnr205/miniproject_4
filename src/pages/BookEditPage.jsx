@@ -148,7 +148,7 @@ export default function BookEditPage() {
       {coverChanged && <p className="book-cover-note">새 표지가 적용됐어요. 저장을 눌러야 반영돼요.</p>}
       {/* AI 표지 담당: book으로 프롬프트를 만들고, 새 표지를 고르면 onApply(Data URL)를 호출 */}
       <ImgGeneratorTab
-        book={book}
+        book={{ ...book, COVER_IMAGE_URL: coverUrl }}
         label={coverUrl ? 'AI 표지 수정' : 'AI 표지 생성'}
         onApply={setCoverUrl}
       />
@@ -196,6 +196,7 @@ export default function BookEditPage() {
         genres={genres}
         initialBook={book}
         cover={cover}
+        onCoverUpload={setCoverUrl}
         coverDirty={coverChanged}
         onSubmit={handleSubmit}
         onCancel={() => navigate(`/books/${id}`)}
