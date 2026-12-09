@@ -8,6 +8,9 @@ import BookNewPage from './pages/BookNewPage';
 import BookEditPage from './pages/BookEditPage';
 import KeywordDiscoveryPage from './pages/KeywordDiscoveryPage';
 import OfflineBanner from './components/OfflineBanner';
+import SignupPage from './pages/SignupPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import MyPage from './pages/MyPage';
 
 function BookLayout() {
   return (
@@ -34,6 +37,13 @@ export default function App() {
     <Routes>
       <Route path="/" element={loginPage} />
       <Route path="/login" element={loginPage} />
+      {/* 로그인 전 화면: 헤더·푸터 없이 */}
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      {/* 마이페이지: 도서 화면과 같은 레이아웃(헤더·푸터) */}
+      <Route path="/mypage" element={<BookLayout />}>
+        <Route index element={<MyPage />} />
+      </Route>
       <Route path="/books" element={<BookLayout />}>
         <Route index element={<BookListPage />} />
         <Route path="new" element={<BookNewPage />} />

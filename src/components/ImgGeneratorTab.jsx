@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import ImgGeneratorKeywords from './ImgGeneratorKeywords'
 import ImgGenerator from './ImgGenerator';
 import ImageWithDownload from './ImgGeneratorDownload'
+import { useFetch } from '../api/useFetch'
 
 function ImgGeneratorTab({ book, label, onApply, initialKeywords = [], initialRequest = '', openSignal = 0 }) {
   const [isOpen, setIsOpen] = useState(() => openSignal > 0)
@@ -11,6 +12,23 @@ function ImgGeneratorTab({ book, label, onApply, initialKeywords = [], initialRe
   const [quality, setQuality] = useState('medium')
   const [generatedCoverImage, setGeneratedCoverImage] = useState('')
   const [generationError, setGenerationError] = useState('')
+  const [keyLoaded, setKeyLoaded] = useState(false) // 마이페이지에 저장한 키를 불러왔는지
+  const { request: fetchSavedKey } = useFetch()
+
+  // 창이 열리면 마이페이지에 등록한 키를 불러와 빈 입력칸에 채움 (원문은 state에만 두고 저장하지 않음)
+  // 키가 없거나(""), 로그인 안 했거나, 실패하면 지금처럼 직접 입력
+  useEffect(() => {
+    if (!isOpen || !localStorage.getItem('token')) return undefined
+    let cancelled = false
+    fetchSavedKey('/users/me/api-key')
+      .then((data) => {
+        if (cancelled || !data?.API_KEY) return
+        setApiKey((current) => current || data.API_KEY) // 이미 직접 입력했으면 덮어쓰지 않음
+        setKeyLoaded(true)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [isOpen, fetchSavedKey])
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -71,9 +89,9 @@ function ImgGeneratorTab({ book, label, onApply, initialKeywords = [], initialRe
                     type='password'
                     className='hidden-input'
                     value={apiKey}
-                    onChange={(event) => setApiKey(event.target.value)}
+                    onChange={(event) => { setApiKey(event.target.value); setKeyLoaded(false) }}
                   />
-                  <p>입력한 키는 새로고침하면 지워져요.</p>
+                  <p>{keyLoaded && apiKey ? '마이페이지에 등록한 키를 불러왔어요.' : '입력한 키는 새로고침하면 지워져요.'}</p>
                 </div>
                 <div>
                   <h3>표지 생성 키워드</h3>

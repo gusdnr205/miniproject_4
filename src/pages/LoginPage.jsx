@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import "../styles/LoginPage.css";
+import "../styles/Account.css";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 
@@ -17,7 +19,14 @@ function getLock() {
 }
 
 export default function LoginPage({ onLogin }) {
-  const [userId, setUserId] = useState("");
+  const navigate = useNavigate();
+  const location = useLocation();
+  // 회원가입·비밀번호 재설정 직후 이동해 왔으면 아이디를 미리 채우고 안내 문구 표시
+  const signupId = location.state?.signupId;
+  const notice = location.state?.resetDone
+    ? "비밀번호를 바꿨어요. 새 비밀번호로 로그인하세요."
+    : signupId ? "회원가입이 완료됐어요. 로그인해 주세요." : "";
+  const [userId, setUserId] = useState(signupId ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -122,11 +131,17 @@ export default function LoginPage({ onLogin }) {
             autoComplete="current-password"
           />
 
+          {notice && !error && <p className="login-notice" role="status">{notice}</p>}
           {error && <p className="login-error" role="alert">{error}</p>}
 
           <button type="submit" className="login-button" disabled={loading}>
             {loading ? "로그인 중…" : "로그인"}
           </button>
+          <div className="login-links">
+            <button type="button" onClick={() => navigate("/signup")}>회원가입</button>
+            <span aria-hidden="true">|</span>
+            <button type="button" onClick={() => navigate("/forgot-password")}>비밀번호 찾기</button>
+          </div>
         </form>
       </div>
     </div>
