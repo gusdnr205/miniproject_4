@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import MessageDialog from './MessageDialog';
 import '../styles/BookForm.css';
 
@@ -31,6 +31,7 @@ function BookForm({
   serverErrors = EMPTY_SERVER_ERRORS,
   onDraft = null,
   allowCleanSubmit = false,
+  onCoverUpload = () => {},
 }) {
   const isEdit = Boolean(initialBook);
   const [title, setTitle] = useState(initialBook?.TITLE ?? defaultValues.TITLE ?? '');
@@ -40,6 +41,26 @@ function BookForm({
   const [errors, setErrors] = useState({});
   const [confirmingLeave, setConfirmingLeave] = useState(false); // '나갈까요?' 확인창 열림 여부
   const [dismissedServerErrors, setDismissedServerErrors] = useState({});
+  const coverFileInput = useRef(null);
+  const [coverUploadError, setCoverUploadError] = useState('');
+  const [isCoverDragging, setIsCoverDragging] = useState(false);
+
+  const readCoverFile = (file) => {
+    setCoverUploadError('');
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'image/bmp'].includes(file.type)) {
+      setCoverUploadError('PNG, JPG, WebP, GIF, AVIF, BMP 이미지 파일을 선택해 주세요.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setCoverUploadError('이미지 파일은 5MB 이하만 업로드할 수 있어요.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => onCoverUpload(String(reader.result));
+    reader.onerror = () => setCoverUploadError('이미지 파일을 읽지 못했어요. 다시 시도해 주세요.');
+    reader.readAsDataURL(file);
+  };
   const normalizedServerErrors = Object.fromEntries(
     Object.entries(serverErrors ?? {}).map(([field, message]) => [field.toLowerCase(), message]),
   );
@@ -210,8 +231,36 @@ function BookForm({
           <p className="book-form-count">{content.length} / {CONTENT_MAX}자</p>
         </section>
 
-        <section className="book-form-cover">
-          <h2 className="book-form-section">표지 이미지</h2>
+        <section
+          className={`book-form-cover${isCoverDragging ? ' is-cover-dragging' : ''}`}
+          onDragEnter={(event) => { event.preventDefault(); setIsCoverDragging(true); }}
+          onDragOver={(event) => event.preventDefault()}
+          onDragLeave={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setIsCoverDragging(false);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            setIsCoverDragging(false);
+            readCoverFile(event.dataTransfer.files?.[0]);
+          }}
+        >
+          <div className="book-form-cover-heading">
+            <h2 className="book-form-section">표지 이미지</h2>
+            <button type="button" className="book-form-upload" onClick={() => coverFileInput.current?.click()}>
+              파일 업로드
+            </button>
+            <input
+              ref={coverFileInput}
+              className="book-form-file-input"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp"
+              onChange={(event) => {
+                readCoverFile(event.target.files?.[0]);
+                event.target.value = '';
+              }}
+            />
+          </div>
+          {coverUploadError && <p className="book-form-upload-error" role="alert">{coverUploadError}</p>}
           {typeof cover === 'function'
             ? cover({ TITLE: title, AUTHOR_NM: authorNm, GENRE: Number(genre), CONTENT: content })
             : cover ?? (

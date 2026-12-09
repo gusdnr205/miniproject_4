@@ -136,6 +136,7 @@ export default function BookNewPage() {
         genres={genres}
         defaultAuthor={loginUser.userNm ?? ''}
         cover={renderCover}
+        onCoverUpload={setCoverUrl}
         coverDirty={coverUrl !== ''}
         onSubmit={(values) => saveNewBook(values, BOOK_STATUS.PUBLISHED)}
         onDraft={(values) => saveNewBook(values, BOOK_STATUS.DRAFT)}
